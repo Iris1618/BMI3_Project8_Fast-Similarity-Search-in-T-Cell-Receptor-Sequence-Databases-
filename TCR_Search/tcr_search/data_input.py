@@ -14,10 +14,12 @@ def require_integer(value, name, minimum):
 
 
 def check_id(identifier):
-    if not isinstance(identifier, str):
-        raise ValueError("ID must be a nonempty string without outer whitespace")
-    if identifier == "" or identifier.strip() != identifier:
-        raise ValueError("ID must be a nonempty string without outer whitespace")
+    if not isinstance(identifier, str) or identifier == "":
+        raise ValueError("ID must be a nonempty string")
+    # Reject spaces, tabs and line breaks anywhere in the ID.
+    for character in identifier:
+        if character.isspace():
+            raise ValueError("ID must not contain whitespace")
 
 
 def check_sequence(sequence, allow_empty=False):
