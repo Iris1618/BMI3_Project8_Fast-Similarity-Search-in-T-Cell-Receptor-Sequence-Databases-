@@ -1,10 +1,10 @@
-"""Validate and benchmark indexed search against exhaustive search.
+"""
+Validate and benchmark indexed search against exhaustive search.
 
 Adapted from Exhaustive_Benchmark/compare.py at upstream commit 76316aa.
-Both methods use the final verifier in verification.py. The application passes
-its indexed-search function in, keeping this module independent of main.py.
+Both methods use the final verifier in verification.py. The application passes its indexed-search function in, keeping this module independent of main.py.
 
-References for three packages:
+References for three modules:
 https://docs.python.org/3.12/library/time.html#time.perf_counter
 https://docs.python.org/3.12/library/tracemalloc.html
 https://docs.python.org/3.12/library/gc.html#gc.collect
@@ -30,7 +30,6 @@ def validation_rows(references, queries, index, d, strategy, indexed_search):
         expected = exhaustive_matches(query, references, d)
         observed = indexed_search(index, query, d, strategy)
         candidates = index.generate_candidates(query, d, strategy)
-        # Compare reference IDs first, then compare the distances for shared IDs.
         missing = sorted(expected.keys() - observed.keys())
         unexpected = sorted(observed.keys() - expected.keys())
         wrong = sorted(
@@ -63,7 +62,7 @@ def _require_matching_results(references, queries, index, d, strategy, indexed_s
         )
 
 
-#measure the time to process a batch of queries for a method
+#measure the time to process a batch of queries for a method and the average time for a single query
 def _batch_time(queries, operation):
     # perf_counter measures elapsed time; the difference is in seconds.
     start = time.perf_counter()
@@ -75,7 +74,6 @@ def _batch_time(queries, operation):
 
 #the main comparison between exhaustive search and indexed search
 def benchmark(references, queries, d, k, strategy, repeats, indexed_search):
-    """Validate results, time both methods, then measure memory separately."""
     if not references or not queries or type(repeats) is not int or repeats < 2:
         raise ValueError("benchmark needs non-empty inputs and at least two repeats")
 
@@ -97,7 +95,6 @@ def benchmark(references, queries, d, k, strategy, repeats, indexed_search):
         "exhaustive": lambda query: exhaustive_matches(query, references, d),
         "indexed": lambda query: indexed_search(index, query, d, strategy),
     }
-    # Both methods run once before measurement to warm up.
     first_query = next(iter(queries.values()))
     for operation in operations.values():
         operation(first_query)
@@ -134,7 +131,7 @@ def benchmark(references, queries, d, k, strategy, repeats, indexed_search):
             "Measured in separate tracing runs after timing, outside all timing samples."
         ),
     }
-    # SE describes variation between repeated timings of the same query batch.
+    # Calculate the standard error of the mean from repeated batch timings.
     rows = [{
         "method": name, "unit": "ms_per_query",
         "observations_per_repeat": len(queries),
@@ -155,11 +152,9 @@ def benchmark(references, queries, d, k, strategy, repeats, indexed_search):
 
 
 def memory_comparison(references, queries, d, k, strategy, indexed_search):
-    """Measure incremental Python allocations after loading the input data.
-
-    Each method uses a separate tracing run. Indexed search includes one index
-    build and the query batch. These peaks exclude preloaded inputs and are not
-    total process memory or RSS.
+    """
+    Measure incremental Python allocations after loading the input data.
+    Each method uses a separate tracing run. Indexed search includes one index build and the query batch. These peaks exclude preloaded inputs and are not total process memory or RSS.
     """
     if not references or not queries:
         raise ValueError("memory comparison requires non-empty inputs")
@@ -171,10 +166,8 @@ def memory_comparison(references, queries, d, k, strategy, indexed_search):
 
     rows = []
     for method in ("exhaustive", "indexed"):
-        # Request a collection before each run; this does not guarantee that
-        # memory is returned to the operating system or that both runs match.
+        # Run garbage collection before each memory measurement to use the same preparation step for both methods.
         gc.collect()
-        # Inputs are already loaded, so only later Python allocations are traced.
         tracemalloc.start()
         try:
             index = InvertedIndex(references, k) if method == "indexed" else None
@@ -184,10 +177,9 @@ def memory_comparison(references, queries, d, k, strategy, indexed_search):
                 else:
                     result = indexed_search(index, query, d, strategy)
                 del result
-            # These values are traced Python allocations, not total process RSS.
+            # These values are traced Python allocations
             current, peak = tracemalloc.get_traced_memory()
         finally:
-            # Stop tracing even if a search raises an error.
             tracemalloc.stop()
         rows.append({
             "method": method, "reference_count": len(references),
@@ -204,7 +196,7 @@ def memory_comparison(references, queries, d, k, strategy, indexed_search):
 
 
 def write_csv(path, rows):
-    """Write a new results CSV without overwriting an existing file."""
+    #Write a new results CSV without overwriting an existing file.
     if not rows:
         raise ValueError("no rows to write")
     with open(path, "x", encoding="utf-8-sig", newline="") as handle:
