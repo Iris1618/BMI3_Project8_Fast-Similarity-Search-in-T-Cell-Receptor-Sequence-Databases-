@@ -1,4 +1,9 @@
-# Common GQE queries
+# Legacy GQE queries: lengths 8, 12 and 18
+
+These files belong to the original 0%/50%/90% experiment. The current experiment
+uses lengths 13/14/17 and 0%/0.6%/6%:
+[use the v2 inputs and queries](../../synthetic_v2/README.md).
+Do not pair these legacy queries or their old truth with the v2 reference libraries.
 
 These are the 30 original queries from `data/Project8_Input_Data.zip`, copied
 byte for byte so they can be viewed directly on GitHub.
