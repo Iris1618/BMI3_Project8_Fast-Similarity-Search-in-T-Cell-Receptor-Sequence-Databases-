@@ -126,8 +126,13 @@ def make_probes(output, length, sources, existing, args):
     rng = random.Random(args.probe_seed + length)
     rng.shuffle(templates)
     queries = []
+    if not templates:
+        raise ValueError("No shared GQE templates. Increase the size or motif percentage")
 
-    for source in templates:
+    # A 0.6% library has only six GQE templates at size 1,000.
+    # Reuse templates in turn, while keeping all query sequences distinct.
+    for number in range(args.probe_count):
+        source = templates[number % len(templates)]
         options = []
         for position in range(1, length - 1):
             if motif_start <= position < motif_start + len(MOTIF):
@@ -150,7 +155,7 @@ def make_probes(output, length, sources, existing, args):
         if len(queries) == args.probe_count:
             write_tsv(output / "motif_probes" / f"L{length}" / "queries.tsv", QUERY_FIELDS, queries)
             return
-    raise ValueError("Too few shared motif templates. Reduce --probe-count or increase --size")
+    raise ValueError("Too few distinct GQE queries. Reduce --probe-count or increase --size")
 
 
 def prepare(args, output):
@@ -182,7 +187,9 @@ def prepare(args, output):
                 references[sequence] = reference_id
                 reference_rows.append({"reference_id": reference_id, "sequence": sequence})
 
-            name = f"L{length}_motif{percentage:03d}"
+            # Keep integer labels padded; use p for a decimal point (0p6 = 0.6%).
+            percentage_label = f"{percentage:03g}".replace(".", "p")
+            name = f"L{length}_motif{percentage_label}"
             directory = output / name
             write_tsv(directory / "reference.tsv", REFERENCE_FIELDS, reference_rows)
             categories = write_queries(directory, references, absent[:args.anchors], args, length, name)
@@ -193,6 +200,8 @@ def prepare(args, output):
             report = {
                 "name": name, "reference_count": len(references), "reference_length": length,
                 "motif": MOTIF, "motif_count": actual_motif_count,
+                "target_motif_percentage": percentage,
+                "actual_motif_percentage": 100 * actual_motif_count / len(references),
                 "query_categories": categories, "seed": args.seed,
             }
             write_json(directory / "generation_report.json", report)
@@ -228,8 +237,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="New output directory")
     parser.add_argument("--size", type=int, default=1000)
-    parser.add_argument("--lengths", nargs="+", type=int, default=[8, 12, 18])
-    parser.add_argument("--motif-percentages", nargs="+", type=int, default=[0, 50, 90])
+    parser.add_argument("--lengths", nargs="+", type=int, default=[13, 14, 17])
+    parser.add_argument("--motif-percentages", nargs="+", type=float, default=[0.0, 0.6, 6.0])
     parser.add_argument("--anchors", type=int, default=5)
     parser.add_argument("--max-edits", type=int, default=3)
     parser.add_argument("--probe-count", type=int, default=10)

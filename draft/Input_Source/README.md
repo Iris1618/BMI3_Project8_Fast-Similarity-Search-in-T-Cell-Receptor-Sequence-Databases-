@@ -70,13 +70,25 @@ are practical initial settings; record the parameters used in each experiment.
 
 ~~~bash
 python3 -m draft.Input_Source.prepare_synthetic \
-  --out data/synthetic \
-  --size 1000 --lengths 8 12 18 --motif-percentages 0 50 90 \
+  --out data/synthetic_new \
+  --size 1000 --lengths 13 14 17 --motif-percentages 0 0.6 6 \
   --anchors 5 --max-edits 3 --probe-count 10
 ~~~
 
+The ready-to-use inputs are in [data/synthetic_v2](../../data/synthetic_v2/README.md).
+Use a new output directory when regenerating; existing directories are rejected.
 The defaults create nine reference libraries: three lengths multiplied by three
-GQE proportions, with 1,000 unique references in each. References start with C
+GQE proportions, with 1,000 unique references in each. The lengths 13/14/17 are
+the nearest-rank 10th/50th/90th percentiles of the 111,414 unique human TRB inputs.
+GQE occurs in 637 of those sequences (0.5717%). At size 1,000, the nearest whole
+count is six (0.6%). We compare zero, that baseline and ten times that count:
+0, 6 and 60 GQE-positive references. The 6% condition is artificial enrichment.
+The same pooled percentages are used at each length to control the experiment;
+they do not reproduce each length group's exact GQE frequency.
+
+Directory labels use p for a decimal point: `L14_motif0p6` means length 14 and
+0.6% GQE. `L14_motif000` and `L14_motif006` mean 0% and 6%, respectively.
+References start with C
 and end with F. GQE is placed centrally in motif-positive sequences. Proportions
 are rounded to whole sequence counts and must leave enough background templates.
 The sequence length must provide enough distinct motif-positive combinations.
@@ -92,9 +104,13 @@ The default synthetic seed is 20262111.
 
 Each common GQE query changes one residue outside GQE in a shared positive
 template. It is absent as an exact sequence from every reference library.
-Use the same motif_probes/L12/queries.tsv file against all three length-12 libraries;
-likewise use L8 and L18 against the corresponding lengths. The default probe seed
-is 20261113. For length 12, k=3, d=2 and spread placement select GQE as one seed.
+Use the same motif_probes/L14/queries.tsv file against all three length-14 libraries;
+likewise use L13 and L17 against the corresponding lengths. The default probe seed
+is 20261113. The lowest positive library has six shared GQE templates. Templates
+are reused in turn to make ten distinct queries per length; some queries share a
+source and should not be treated as ten independent biological samples.
+For these centrally placed motifs, k=3, d=2 and spread select GQE as one seed.
+This is a targeted shared-seed test, not a claim that these search settings are optimal.
 
 | Output | Contents |
 | --- | --- |
@@ -119,17 +135,17 @@ The search reader accepts these extra query columns.
 
 ~~~bash
 python3 TCR_Search/main.py search \
-  --reference data/synthetic/L12_motif050/reference.tsv \
-  --queries data/synthetic/motif_probes/L12/queries.tsv \
+  --reference data/synthetic_v2/L14_motif0p6/reference.tsv \
+  --queries data/synthetic_v2/motif_probes/L14/queries.tsv \
   --d 2 --k 3 --strategy spread
 
 python3 TCR_Search/main.py validate \
-  --reference data/synthetic/L12_motif050/reference.tsv \
-  --queries data/synthetic/motif_probes/L12/queries.tsv \
-  --d 2 --k 3 --output results/check_L12_motif050.csv
+  --reference data/synthetic_v2/L14_motif0p6/reference.tsv \
+  --queries data/synthetic_v2/motif_probes/L14/queries.tsv \
+  --d 2 --k 3 --output results/check_L14_motif0p6.csv
 ~~~
 
-Repeat with motif000 and motif090 while keeping the query file and search settings
+Repeat with L14_motif000 and L14_motif006 while keeping the query file and search settings
 the same. Benchmark candidate counts, query time and index costs.
 
 Use a fresh output directory for each generation run. Files are written directly
@@ -137,6 +153,11 @@ to that directory. If generation fails after writing starts, the directory may
 contain incomplete files; use a new directory for the next attempt.
 Fixed seeds and the same source file reproduce the sequence TSVs and IDs.
 Check supplied truth files against the exact references and queries used.
+
+The ready-to-use v2 inputs include separately computed full-DP truth for d=0,1,2,3.
+The preparation script itself checks only source-query distances. It does not
+write full-library truth files. The old ZIP and old standalone L8/L12/L18 GQE
+queries are legacy inputs with different queries and truth; do not mix versions.
 
 The current search application leaves annotations empty. The saved real-data
 annotations can be joined to matches by reference_id after retrieval.
