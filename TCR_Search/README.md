@@ -4,6 +4,14 @@ Find T-cell receptor sequences within a given edit-distance threshold using an i
 
 Requires Python 3.10 or newer. No additional packages are needed.
 
+## Current prepared inputs
+
+The current synthetic libraries use lengths 13/14/17 and GQE percentages
+0/0.6/6. See [the input guide](../data/synthetic_v2/README.md) for ready-to-use
+references, ordinary queries, common GQE queries and matching truth. Paths in
+that guide are relative to the repository root, one directory above this app.
+The original ZIP and length-8/12/18 files are legacy inputs.
+
 ## Project Structure
 
 ```text
