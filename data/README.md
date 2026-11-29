@@ -4,6 +4,21 @@
 This is the complete prepared benchmark data package, alongside the small
 examples and generation scripts already in the repository.
 
+## GQE queries: available without unpacking
+
+The 30 original GQE queries are also available as individual TSV files:
+
+| Query length | Queries | File |
+| --- | --- | --- |
+| 8 aa | 10 | [L8/queries.tsv](synthetic/motif_probes/L8/queries.tsv) |
+| 12 aa | 10 | [L12/queries.tsv](synthetic/motif_probes/L12/queries.tsv) |
+| 18 aa | 10 | [L18/queries.tsv](synthetic/motif_probes/L18/queries.tsv) |
+
+Every query contains GQE. These are separate from the 61 ordinary queries per
+synthetic library. For each length, use the same GQE query file with the 0%,
+50% and 90% reference libraries. See the [GQE query guide](synthetic/motif_probes/README.md).
+The reference libraries and exhaustive truth files remain in the complete ZIP.
+
 ## Unpack and run
 
 From the repository root, extract the archive with Python:
