@@ -1,0 +1,41 @@
+{
+  "real_source": "VDJdb 2026-06-03; cleaned, deduplicated human TRB",
+  "real_reference_file": "data/real/reference_all.tsv",
+  "real_reference_sha256": "f5ae3d1780ae783002b63c6702b5d7ce043f95764f17c43347306e985da9552a",
+  "unique_real_references": 111414,
+  "length_quantile_method": "nearest rank: ceil(p*N), indexed from 1",
+  "length_quantiles": [
+    {
+      "fraction": 0.1,
+      "rank": 11142,
+      "length": 13
+    },
+    {
+      "fraction": 0.5,
+      "rank": 55707,
+      "length": 14
+    },
+    {
+      "fraction": 0.9,
+      "rank": 100273,
+      "length": 17
+    }
+  ],
+  "real_GQE_count": 637,
+  "real_GQE_percentage": 0.5717414328540399,
+  "synthetic_size": 1000,
+  "baseline_rounding": "round(1000 * 637 / 111414) = 6",
+  "synthetic_GQE_percentages": [
+    0,
+    0.6,
+    6
+  ],
+  "synthetic_GQE_counts": [
+    0,
+    6,
+    60
+  ],
+  "enrichment_definition": "10 times the rounded six-reference baseline",
+  "scope": "Pooled rates control the synthetic experiment; not a full biological model",
+  "generator_sha256": "ca2e9dc359eadd874304f8a18c66b9fbd77746934b3f88f557dcbe4f660cfa68"
+}
