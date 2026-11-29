@@ -3,10 +3,9 @@
 import argparse
 import json
 import sys
-from itertools import product
 from pathlib import Path
 
-# Keep the project folders free of automatically generated __pycache__ files.
+# Do not create __pycache__ when importing the project modules.
 sys.dont_write_bytecode = True
 
 from tcr_search.benchmark import COMPARISONS, benchmark, memory_comparison, summarize_benchmarks, validation_rows, write_csv
@@ -20,7 +19,7 @@ RESULTS = PROJECT_ROOT / "results"
 
 
 def indexed_matches(index, query, d):
-    """Generate candidates, then verify each candidate using the final DP."""
+    """Return verified matches from the index candidates."""
     candidates = index.generate_candidates(query, d)
     matches = {}
     for reference_id in candidates.candidate_ids:
@@ -31,6 +30,7 @@ def indexed_matches(index, query, d):
 
 
 def integer_at_least(minimum):
+    """Check the lower bound of an integer command-line argument."""
     def parse(value):
         parsed = int(value)
         if parsed < minimum:
@@ -49,19 +49,22 @@ def build_parser():
     summary.add_argument("--input-dir", type=Path, required=True, help="directory of benchmark CSV/metadata pairs")
     summary.add_argument("--output", type=Path, required=True, help="new summary CSV; existing files are not overwritten")
     summary.add_argument("--vary", choices=COMPARISONS, default="gqe")
+
+    # These commands share the input and distance arguments.
     for name in ("search", "validate", "benchmark", "memory"):
         command = commands.add_parser(name)
+        nargs = "+" if name == "benchmark" else None
         command.add_argument("--reference", type=Path, required=True,
-                             nargs="+" if name == "benchmark" else None,
+                             nargs=nargs,
                              help="reference TSV; benchmark accepts one or more files")
         command.add_argument("--queries", type=Path, required=True,
-                             nargs="+" if name == "benchmark" else None,
+                             nargs=nargs,
                              help="query TSV; for length comparisons, pair files with references in order")
         command.add_argument("--d", "--distance", type=integer_at_least(0),
-                             nargs="+" if name == "benchmark" else None,
+                             nargs=nargs,
                              default=[1] if name == "benchmark" else 1)
         command.add_argument("--k", type=integer_at_least(1),
-                             nargs="+" if name == "benchmark" else None,
+                             nargs=nargs,
                              default=[3] if name == "benchmark" else 3)
         command.add_argument("--limit", type=integer_at_least(1))
         outputs = command.add_mutually_exclusive_group()
@@ -84,6 +87,7 @@ def build_parser():
 
 
 def prepare_outputs(paths):
+    """Check all output paths before creating their parent directories."""
     resolved = [path.resolve() for path in paths]
     if len(resolved) != len(set(resolved)):
         raise ValueError("output paths must be different")
@@ -96,6 +100,7 @@ def prepare_outputs(paths):
 
 def run_benchmarks(args):
     """Run one comparison, changing only the condition named by --vary."""
+    # Each batch changes one condition and keeps the other inputs fixed.
     if len(args.queries) not in (1, len(args.reference)):
         raise ValueError("provide one shared query file, or one per reference in matching order")
     if args.vary == "length" and len(args.queries) != len(args.reference):
@@ -132,7 +137,7 @@ def run_benchmarks(args):
     # Check every output path before starting the benchmarks.
     runs = [(reference, query, d, k)
             for reference, query in zip(args.reference, query_files)
-            for d, k in product(args.d, args.k)]
+            for d in args.d for k in args.k]
     if args.output_dir is not None:
         output_files = []
         for reference, query, d, k in runs:
@@ -179,8 +184,10 @@ def run_search(args, references, query_records, annotations):
     try:
         for query_id, record in query_records.items():
             query = record["sequence"]
-            matches = (indexed_matches(index, query, args.d) if index is not None
-                       else exhaustive_matches(query, references, args.d))
+            if index is not None:
+                matches = indexed_matches(index, query, args.d)
+            else:
+                matches = exhaustive_matches(query, references, args.d)
             row = {
                 "query_id": query_id,
                 "query_sequence": query,
@@ -225,35 +232,39 @@ def main(argv=None):
         if not references or not query_records:
             raise ValueError("reference and query files must not be empty")
         if args.command == "search":
+            # Prefer the compressed annotations when both formats exist.
             annotations_path = args.annotations
             if annotations_path is None:
-                annotations_path = next(
-                    (args.reference.parent / name
-                     for name in ("annotations.jsonl.gz", "annotations.jsonl")
-                     if (args.reference.parent / name).is_file()), None,
-                )
-            annotations = (read_annotations(annotations_path, references)
-                           if annotations_path is not None else {})
+                for name in ("annotations.jsonl.gz", "annotations.jsonl"):
+                    path = args.reference.parent / name
+                    if path.is_file():
+                        annotations_path = path
+                        break
+            if annotations_path is None:
+                annotations = {}
+            else:
+                annotations = read_annotations(annotations_path, references)
             return run_search(args, references, query_records, annotations)
 
         queries = {qid: record["sequence"] for qid, record in query_records.items()}
 
         output = args.output if args.output is not None else RESULTS / f"{args.command}.csv"
+        # Validation and memory comparison share the same CSV output steps.
+        prepare_outputs([output])
         if args.command == "validate":
-            prepare_outputs([output])
             rows = validation_rows(references, queries, InvertedIndex(references, args.k),
                                    args.d, indexed_matches)
-            write_csv(output, rows)
+        else:
+            rows = memory_comparison(references, queries, args.d, args.k, indexed_matches)
+        write_csv(output, rows)
+
+        if args.command == "validate":
             failures = sum(not row["match"] for row in rows)
             print(f"Checked {len(rows)} comparisons; mismatches: {failures}. Details: {output}")
             return 1 if failures else 0
 
-        if args.command == "memory":
-            prepare_outputs([output])
-            rows = memory_comparison(references, queries, args.d, args.k, indexed_matches)
-            write_csv(output, rows)
-            print(f"Memory results: {output} (incremental Python allocations; not process RSS)")
-            return 0
+        print(f"Memory results: {output} (incremental Python allocations; not process RSS)")
+        return 0
 
     except (OSError, ValueError) as error:
         parser.exit(2, f"error: {error}\n")
