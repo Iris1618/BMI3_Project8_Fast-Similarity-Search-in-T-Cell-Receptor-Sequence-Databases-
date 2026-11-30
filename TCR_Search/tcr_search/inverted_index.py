@@ -1,6 +1,5 @@
 """Build a k-mer index and find candidates for edit-distance verification."""
 from collections import defaultdict
-from types import MappingProxyType
 from .data_input import STRATEGIES, check_id, check_sequence, require_integer
 
 def select_seed_positions(m, k, d, strategy="spread"):
@@ -17,25 +16,21 @@ def select_seed_positions(m, k, d, strategy="spread"):
     return tuple(i * (m - k) // d for i in range(d + 1))  # End at m - k.
 
 class InvertedIndex:
+    """Build once for a fixed reference set and k, then reuse for each query."""
+
     def __init__(self, references, k=3):
         require_integer(k, "k", 1)
-        self._k = k
-        self.references = MappingProxyType(dict(references))  # Keep a read-only copy.
-        postings = defaultdict(set)
-        by_length = defaultdict(set)
+        self.k = k
+        self.references = dict(references)
+        self.postings = defaultdict(set)
+        self.by_length = defaultdict(set)
         for rid, sequence in self.references.items():
             check_id(rid)
             check_sequence(sequence, allow_empty=True)
-            by_length[len(sequence)].add(rid)
+            self.by_length[len(sequence)].add(rid)
             for start in range(len(sequence) - k + 1):
                 kmer = sequence[start:start + k]
-                postings[kmer].add(rid)
-        self.postings = _freeze_groups(postings)
-        self.by_length = _freeze_groups(by_length)
-
-    @property
-    def k(self):
-        return self._k
+                self.postings[kmer].add(rid)
 
     def generate_candidates(self, query, d, strategy="spread"):
         check_sequence(query, allow_empty=True)
@@ -50,17 +45,17 @@ class InvertedIndex:
 
         # Any reference within d edits must contain at least one of these seeds.
         seeds = [query[start:start + self.k] for start in starts]
-        sizes = []
+        posting_sizes = []
         for seed in seeds:
             ids = self.postings.get(seed, ())
             hits.update(ids)
-            sizes.append(len(ids))
+            posting_sizes.append(len(ids))
         union_count = len(hits)  # Unique seed hits before length filtering.
         eligible = sum(len(ids) for ids in groups)
         if eligible < len(self.references):
             hits = {rid for rid in hits if abs(len(self.references[rid]) - m) <= d}
         return CandidateResult(hits, "indexed", eligible, seed_positions=starts,
-                               seeds=seeds, posting_sizes=sizes, union_count=union_count)
+                               seeds=seeds, posting_sizes=posting_sizes, union_count=union_count)
 
 
 class CandidateResult:
@@ -82,10 +77,3 @@ class CandidateResult:
                     seed_positions=list(self.seed_positions), seeds=list(self.seeds),
                     posting_sizes=list(self.posting_sizes), union_count=self.union_count,
                     length_eligible_count=self.length_eligible_count)
-
-
-def _freeze_groups(groups):
-    # Replace each set in turn to limit peak memory during construction.
-    for key in groups:
-        groups[key] = frozenset(groups[key])
-    return MappingProxyType(dict(groups))
