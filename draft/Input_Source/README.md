@@ -21,6 +21,7 @@ already seen so duplicate checks stay fast. There are no classes or comprehensio
 | argparse | Read settings supplied on the command line. |
 | pathlib | Work with file and directory paths. |
 | sys | Record the Python version. |
+| shutil | Copy the 0% controls into the length-comparison folders. |
 | gzip | Save the existing compressed annotation format. |
 | hashlib | Keep existing sequence IDs and record the source-file checksum. |
 
@@ -36,7 +37,7 @@ Use vdjdb.slim.txt as the input. See the [VDJdb paper](https://doi.org/10.1093/n
 ~~~bash
 python3 -m draft.Input_Source.prepare_real \
   --input /path/to/vdjdb-2026-06-03/vdjdb.slim.txt \
-  --out data/real \
+  --out TCR_Search/data/real_new \
   --sizes 1000 5000 10000 --queries 100 --seed 20261111
 ~~~
 
@@ -70,12 +71,12 @@ are practical initial settings; record the parameters used in each experiment.
 
 ~~~bash
 python3 -m draft.Input_Source.prepare_synthetic \
-  --out data/synthetic_new \
+  --out TCR_Search/data/synthetic_new \
   --size 1000 --lengths 13 14 17 --motif-percentages 0 0.6 6 \
   --anchors 5 --max-edits 3 --probe-count 10
 ~~~
 
-The ready-to-use inputs are in [data/synthetic_v2](../../data/synthetic_v2/README.md).
+The ready-to-use inputs are in [TCR_Search/data/synthetic](../../TCR_Search/data/synthetic/README.md).
 Use a new output directory when regenerating; existing directories are rejected.
 The defaults create nine reference libraries: three lengths multiplied by three
 GQE proportions, with 1,000 unique references in each. The lengths 13/14/17 are
@@ -86,12 +87,13 @@ count is six (0.6%). We compare zero, that baseline and ten times that count:
 The same pooled percentages are used at each length to control the experiment;
 they do not reproduce each length group's exact GQE frequency.
 
-Directory labels use p for a decimal point: `L14_motif0p6` means length 14 and
-0.6% GQE. `L14_motif000` and `L14_motif006` mean 0% and 6%, respectively.
-References start with C
-and end with F. GQE is placed centrally in motif-positive sequences. Proportions
-are rounded to whole sequence counts and must leave enough background templates.
-The sequence length must provide enough distinct motif-positive combinations.
+The original experiment categories are retained. sequence_length_comparison/length13,
+length14 and length17 contain copies of the 0% controls, as in the original layout.
+Each length*_gqe_frequency/ folder contains reference_gqe_0pct.tsv,
+reference_gqe_0p6pct.tsv and reference_gqe_6pct.tsv, plus their ordinary query files.
+Here p denotes a decimal point: 0p6pct means 0.6%. Reference sequences start with C,
+end with F, and contain central GQE in positive conditions. Counts are rounded to
+whole sequences and must leave enough background templates.
 
 Each library has 61 ordinary queries: 5 exact copies, 15 substitution queries,
 15 insertion queries, 15 deletion queries, 6 short queries and 5 candidate negatives.
@@ -104,8 +106,8 @@ The default synthetic seed is 20262111.
 
 Each common GQE query changes one residue outside GQE in a shared positive
 template. It is absent as an exact sequence from every reference library.
-Use the same motif_probes/L14/queries.tsv file against all three length-14 libraries;
-likewise use L13 and L17 against the corresponding lengths. The default probe seed
+Use length14_gqe_frequency/queries_gqe.tsv against all three length-14 references;
+likewise use the corresponding length13 and length17 folders. The default probe seed
 is 20261113. The lowest positive library has six shared GQE templates. Templates
 are reused in turn to make ten distinct queries per length; some queries share a
 source and should not be treated as ten independent biological samples.
@@ -114,12 +116,13 @@ This is a targeted shared-seed test, not a claim that these search settings are 
 
 | Output | Contents |
 | --- | --- |
-| L*_motif*/reference.tsv | Reference IDs and sequences for one condition. |
-| L*_motif*/queries.tsv | Ordinary queries and source information. |
-| L*_motif*/edit_history.jsonl | Operations, zero-based positions, old and new residues. |
-| L*_motif*/generation_report.json | Actual motif count and query categories. |
-| motif_probes/L*/queries.tsv | Common GQE queries for one length. |
-| generation_report.json | Settings for the complete synthetic generation run. |
+| length*_gqe_frequency/reference_gqe_*pct.tsv | Reference IDs and sequences for each proportion. |
+| length*_gqe_frequency/queries_*pct.tsv | Ordinary queries with source information. |
+| length*_gqe_frequency/edit_history_*pct.jsonl | Operations, zero-based positions, old and new residues. |
+| length*_gqe_frequency/generation_report_*pct.json | Actual motif counts and query categories. |
+| length*_gqe_frequency/queries_gqe.tsv | Common GQE queries for that length. |
+| sequence_length_comparison/length*/ | Copies of the 0% controls for comparing lengths. |
+| generation_report.json | Settings for the complete generation run. |
 
 The edits are amino-acid stress tests at interior positions. V/D/J junction
 positions are not inferred. source_distance describes the distance to the source
@@ -135,17 +138,17 @@ The search reader accepts these extra query columns.
 
 ~~~bash
 python3 TCR_Search/main.py search \
-  --reference data/synthetic_v2/L14_motif0p6/reference.tsv \
-  --queries data/synthetic_v2/motif_probes/L14/queries.tsv \
+  --reference TCR_Search/data/synthetic/length14_gqe_frequency/reference_gqe_0p6pct.tsv \
+  --queries TCR_Search/data/synthetic/length14_gqe_frequency/queries_gqe.tsv \
   --d 2 --k 3 --strategy spread
 
 python3 TCR_Search/main.py validate \
-  --reference data/synthetic_v2/L14_motif0p6/reference.tsv \
-  --queries data/synthetic_v2/motif_probes/L14/queries.tsv \
+  --reference TCR_Search/data/synthetic/length14_gqe_frequency/reference_gqe_0p6pct.tsv \
+  --queries TCR_Search/data/synthetic/length14_gqe_frequency/queries_gqe.tsv \
   --d 2 --k 3 --output results/check_L14_motif0p6.csv
 ~~~
 
-Repeat with L14_motif000 and L14_motif006 while keeping the query file and search settings
+Repeat with reference_gqe_0pct.tsv and reference_gqe_6pct.tsv while keeping the query file and search settings
 the same. Benchmark candidate counts, query time and index costs.
 
 Use a fresh output directory for each generation run. Files are written directly
@@ -154,10 +157,10 @@ contain incomplete files; use a new directory for the next attempt.
 Fixed seeds and the same source file reproduce the sequence TSVs and IDs.
 Check supplied truth files against the exact references and queries used.
 
-The ready-to-use v2 inputs include separately computed full-DP truth for d=0,1,2,3.
+The ready-to-use current inputs include separately computed full-DP truth for d=0,1,2,3.
 The preparation script itself checks only source-query distances. It does not
 write full-library truth files. The old ZIP and old standalone L8/L12/L18 GQE
-queries are legacy inputs with different queries and truth; do not mix versions.
+queries under TCR_Search/data/legacy/ are legacy inputs with different queries and truth; do not mix versions.
 
 The current search application leaves annotations empty. The saved real-data
 annotations can be joined to matches by reference_id after retrieval.

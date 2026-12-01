@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import random
+import shutil
 
 from draft.Verification.verification_basic import verification_basic
 from .common import (
@@ -70,7 +71,7 @@ def edit_sequence(source, operation, count, rng):
     raise ValueError("Could not produce a query at the requested source distance")
 
 
-def write_queries(directory, references, sources, args, length, name):
+def write_queries(directory, references, sources, args, length, name, label):
     # PLAN edits -> CREATE queries -> ADD short and candidate-negative queries -> SAVE.
     queries = []
     histories = []
@@ -100,8 +101,8 @@ def write_queries(directory, references, sources, args, length, name):
         query_id = f"{name}_Q{len(queries) + 1:04d}"
         queries.append(query_row(query_id, "".join(letters), "candidate_no_match"))
 
-    write_tsv(directory / "queries.tsv", QUERY_FIELDS, queries)
-    with (directory / "edit_history.jsonl").open("w", encoding="utf-8") as handle:
+    write_tsv(directory / f"queries_{label}pct.tsv", QUERY_FIELDS, queries)
+    with (directory / f"edit_history_{label}pct.jsonl").open("w", encoding="utf-8") as handle:
         for history in histories:
             handle.write(json.dumps(history) + "\n")
     categories = {}
@@ -153,7 +154,7 @@ def make_probes(output, length, sources, existing, args):
                         source=source, edits=1, distance=1)
         queries.append(row)
         if len(queries) == args.probe_count:
-            write_tsv(output / "motif_probes" / f"L{length}" / "queries.tsv", QUERY_FIELDS, queries)
+            write_tsv(output / f"length{length}_gqe_frequency" / "queries_gqe.tsv", QUERY_FIELDS, queries)
             return
     raise ValueError("Too few distinct GQE queries. Reduce --probe-count or increase --size")
 
@@ -190,9 +191,10 @@ def prepare(args, output):
             # Keep integer labels padded; use p for a decimal point (0p6 = 0.6%).
             percentage_label = f"{percentage:03g}".replace(".", "p")
             name = f"L{length}_motif{percentage_label}"
-            directory = output / name
-            write_tsv(directory / "reference.tsv", REFERENCE_FIELDS, reference_rows)
-            categories = write_queries(directory, references, absent[:args.anchors], args, length, name)
+            directory = output / f"length{length}_gqe_frequency"
+            label = f"{percentage:g}".replace(".", "p")
+            write_tsv(directory / f"reference_gqe_{label}pct.tsv", REFERENCE_FIELDS, reference_rows)
+            categories = write_queries(directory, references, absent[:args.anchors], args, length, name, label)
             actual_motif_count = 0
             for sequence in sequences:
                 if MOTIF in sequence:
@@ -204,8 +206,20 @@ def prepare(args, output):
                 "actual_motif_percentage": 100 * actual_motif_count / len(references),
                 "query_categories": categories, "seed": args.seed,
             }
-            write_json(directory / "generation_report.json", report)
+            write_json(directory / f"generation_report_{label}pct.json", report)
             reports.append(report)
+
+            # Keep the original length-comparison layout, using the 0% control.
+            if percentage == 0:
+                comparison = output / "sequence_length_comparison" / f"length{length}"
+                comparison.mkdir(parents=True, exist_ok=True)
+                for source_name, target_name in (
+                    (f"reference_gqe_{label}pct.tsv", "reference.tsv"),
+                    (f"queries_{label}pct.tsv", "queries.tsv"),
+                    (f"edit_history_{label}pct.jsonl", "edit_history.jsonl"),
+                    (f"generation_report_{label}pct.json", "generation_report.json"),
+                ):
+                    shutil.copyfile(directory / source_name, comparison / target_name)
 
         # All positive-proportion libraries contain this prefix of the same pool.
         positive_counts = []
