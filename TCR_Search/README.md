@@ -7,10 +7,10 @@ Requires Python 3.10 or newer. No additional packages are needed.
 ## Current prepared inputs
 
 The current synthetic libraries use lengths 13/14/17 and GQE percentages
-0/0.6/6. See [the input guide](../data/synthetic_v2/README.md) for ready-to-use
-references, ordinary queries, common GQE queries and matching truth. Paths in
-that guide are relative to the repository root, one directory above this app.
-The original ZIP and length-8/12/18 files are legacy inputs.
+0/0.6/6. See [the input guide](data/synthetic/README.md) for ready-to-use
+references, ordinary queries, common GQE queries and matching truth. Commands in
+that guide run from this TCR_Search directory.
+The original ZIP and length-8/12/18 files are retained under data/legacy/.
 
 ## Project Structure
 
@@ -23,9 +23,14 @@ TCR_Search/
 │   ├── verification.py      # Verify sequence edit distances
 │   ├── exhaustive_search.py # Search all eligible references
 │   └── benchmark.py         # Compare the two search methods
-├── data/examples/
-│   ├── reference.tsv
-│   └── queries.tsv
+├── data/
+│   ├── examples/
+│   ├── real/
+│   └── synthetic/
+│       ├── sequence_length_comparison/
+│       ├── length13_gqe_frequency/
+│       ├── length14_gqe_frequency/
+│       └── length17_gqe_frequency/
 ├── results/                 # Generated output files
 ├── tests/                   # Empty for now
 └── README.md
