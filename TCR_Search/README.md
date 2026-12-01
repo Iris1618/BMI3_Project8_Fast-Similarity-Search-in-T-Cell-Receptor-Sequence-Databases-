@@ -10,7 +10,6 @@ The current synthetic libraries use lengths 13/14/17 and GQE percentages
 0/0.6/6. See [the input guide](data/synthetic/README.md) for ready-to-use
 references, ordinary queries, common GQE queries and matching truth. Commands in
 that guide run from this TCR_Search directory.
-The original ZIP and length-8/12/18 files are retained under data/legacy/.
 
 ## Project Structure
 
