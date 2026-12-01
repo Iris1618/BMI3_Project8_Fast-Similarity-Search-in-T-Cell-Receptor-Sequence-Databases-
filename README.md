@@ -7,8 +7,9 @@ See [draft/Input_Source/README.md](draft/Input_Source/README.md) for VDJdb clean
 reference subsets, synthetic datasets, common GQE queries and English pseudocode.
 
 The current synthetic inputs use lengths **13, 14 and 17 aa** and GQE percentages
-**0%, 0.6% and 6%**. Start with [data/synthetic_v2/README.md](data/synthetic_v2/README.md).
-The older ZIP and length-8/12/18 query files are retained as legacy data.
+**0%, 0.6% and 6%**. Start with [TCR_Search/data/synthetic/README.md](TCR_Search/data/synthetic/README.md).
+Inputs use the original TCR_Search/data/real and experiment-based synthetic folders.
+The older ZIP and length-8/12/18 queries are retained in TCR_Search/data/legacy/.
 
 ## Draft code
 
