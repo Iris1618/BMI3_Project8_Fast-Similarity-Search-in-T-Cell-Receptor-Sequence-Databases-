@@ -15,7 +15,7 @@ from tcr_search.inverted_index import InvertedIndex
 from tcr_search.verification import verify
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-EXAMPLES = PROJECT_ROOT / "data" / "examples"
+DEFAULT_INPUT = PROJECT_ROOT / "data" / "synthetic" / "sequence_length_comparison" / "length14"
 RESULTS = PROJECT_ROOT / "results"
 
 
@@ -42,13 +42,13 @@ def integer_at_least(minimum):
 def build_parser():
     parser = argparse.ArgumentParser(
         description="Search TCR sequences within an inclusive edit-distance threshold.",
-        epilog="With no arguments, search the examples with d=1 and k=3.",
+        epilog="With no arguments, search the length-14 comparison inputs with d=1 and k=3.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("search", "validate", "benchmark", "memory"):
         command = commands.add_parser(name)
-        command.add_argument("--reference", type=Path, default=EXAMPLES / "reference.tsv")
-        command.add_argument("--queries", type=Path, default=EXAMPLES / "queries.tsv")
+        command.add_argument("--reference", type=Path, default=DEFAULT_INPUT / "reference.tsv")
+        command.add_argument("--queries", type=Path, default=DEFAULT_INPUT / "queries.tsv")
         command.add_argument("--d", "--distance", type=integer_at_least(0), default=1)
         command.add_argument("--k", type=integer_at_least(1), default=3)
         command.add_argument("--strategy", choices=("spread", "prefix"), default="spread")

@@ -1,85 +1,91 @@
 # TCR Similarity Search
 
-Find T-cell receptor sequences within a given edit-distance threshold using an inverted index and dynamic programming.
-
 Requires Python 3.10 or newer. No additional packages are needed.
+Run the commands below from TCR_Search/.
 
-## Current prepared inputs
-
-The current synthetic libraries use lengths 13/14/17 and GQE percentages
-0/0.6/6. See [the input guide](data/synthetic/README.md) for ready-to-use
-references, ordinary queries, common GQE queries and matching truth. Commands in
-that guide run from this TCR_Search directory.
-
-## Project Structure
+## Data structure
 
 ```text
-TCR_Search/
-├── main.py                  # Program entry point and search workflow
-├── tcr_search/
-│   ├── data_input.py        # Read and check input files
-│   ├── inverted_index.py    # Build the index and generate candidates
-│   ├── verification.py      # Verify sequence edit distances
-│   ├── exhaustive_search.py # Search all eligible references
-│   └── benchmark.py         # Compare the two search methods
-├── data/
-│   ├── examples/
-│   ├── real/
-│   └── synthetic/
-│       ├── sequence_length_comparison/
-│       ├── length13_gqe_frequency/
-│       ├── length14_gqe_frequency/
-│       └── length17_gqe_frequency/
-├── results/                 # Generated output files
-├── tests/                   # Empty for now
-└── README.md
+data/
+├── real/
+│   ├── annotations.jsonl.gz
+│   ├── queries.tsv
+│   ├── reference_all.tsv
+│   ├── reference_n1000.tsv
+│   ├── reference_n5000.tsv
+│   └── reference_n10000.tsv
+└── synthetic/
+    ├── length14_gqe_frequency/
+    │   ├── queries.tsv
+    │   ├── queries_gqe.tsv
+    │   ├── reference_gqe_0pct.tsv
+    │   ├── reference_gqe_0p6pct.tsv
+    │   └── reference_gqe_6pct.tsv
+    └── sequence_length_comparison/
+        ├── length13/  # reference.tsv and queries.tsv
+        ├── length14/  # reference.tsv and queries.tsv
+        └── length17/  # reference.tsv and queries.tsv
 ```
 
-## Usage
+real/ contains 111,414 deduplicated human TRB sequences, nested subsets and
+100 shared exact-copy queries. Every query occurs in all three subsets.
+annotations.jsonl.gz retains the source annotation rows grouped by reference_id.
+The current search output leaves annotations empty; join them by reference_id
+after retrieval.
 
-Run these commands from the project directory:
+Each synthetic reference has 1,000 sequences. Each ordinary queries.tsv has
+61 queries: 5 exact, 15 substitution, 15 insertion, 15 deletion, 6 short and
+5 candidate-negative queries. The length-comparison references use 0% GQE.
 
-### 1. Search
+The GQE experiment fixes length 14. Its three references contain 0, 6 and 60
+GQE-positive sequences. queries.tsv is the shared ordinary workload;
+queries_gqe.tsv is the targeted workload of ten GQE-containing queries.
+Each GQE query changes one residue outside GQE and has no exact reference match.
+Six templates are reused for the ten queries, so these are not ten independent
+biological samples.
 
-Run indexed search on the examples using the default settings (`d=1`, `k=3`):
+## Run
+
+With no arguments, search the length-14 comparison inputs using d=1 and k=3:
 
 ```bash
-python main.py
+python3 main.py
 ```
 
-Set the parameters and save the results, or switch to exhaustive search:
+For the GQE experiment:
 
 ```bash
-# Indexed search
-python main.py search --d 1 --k 2 --output results/indexed.jsonl
-
-# Exhaustive search
-python main.py search --method exhaustive --d 1 --output results/exhaustive.jsonl
+python3 main.py search \
+  --reference data/synthetic/length14_gqe_frequency/reference_gqe_0p6pct.tsv \
+  --queries data/synthetic/length14_gqe_frequency/queries_gqe.tsv \
+  --k 3 --d 2 --strategy spread
 ```
 
-`--d` sets the maximum edit distance, and `--k` sets the seed length.
+Repeat with reference_gqe_0pct.tsv and reference_gqe_6pct.tsv, keeping the query
+file and settings fixed. k=3, d=2 and spread select the central GQE seed in these
+inputs; compare other settings as part of the benchmark.
 
-### 2. Benchmark
-
-Check that both search methods return the same IDs and distances, then compare their execution time and memory usage:
+For real data:
 
 ```bash
-python main.py benchmark --d 1 --k 2
+python3 main.py search --reference data/real/reference_n1000.tsv \
+  --queries data/real/queries.tsv --d 1 --k 3
 ```
 
-Both methods use the same verifier. Timing is repeated five times by default, and index construction time is reported separately. Memory is measured in a separate run after timing.
+--d is the maximum edit distance; --k is seed length. --method exhaustive selects
+the exhaustive search. --output saves results to a new file. Existing output
+files are not overwritten.
 
-The reports are saved as `results/benchmark.csv` and `results/benchmark.metadata.json`. Memory figures cover Python allocations after input loading, including index construction for indexed search.
+## Input, output and validation
 
-## Input and Output
+Reference TSVs require reference_id and sequence. Query TSVs require query_id
+and sequence; extra metadata columns are allowed. IDs must be unique and contain
+no whitespace. Sequences use the 20 uppercase amino-acid letters.
 
-Input files use tab-separated columns:
+Search prints one JSON object per query, with matching reference IDs, sequences,
+edit distances and an annotations field. No hits are returned as matches=[].
+The data directory contains no saved truth or reports. Run main.py validate to
+compare indexed results with exhaustive search; run main.py benchmark to measure
+performance. Both accept the same --reference, --queries, --d and --k arguments.
 
-- Reference file: `reference_id` and `sequence`.
-- Query file: `query_id` and `sequence`.
-
-IDs must be unique within each file. Sequences must contain uppercase standard amino-acid letters. Use `--reference` and `--queries` to provide your own files.
-
-The examples contain 14 references and 8 queries. The default search returns 16 matches.
-
-Search results contain reference IDs, sequences, and exact distances. By default, search results appear in the terminal. Exported results and benchmark reports are saved in `results/`. Existing files are not overwritten; choose a new `--output` path when needed.
+[Input generation and parameter basis](../draft/Input_Source/README.md).
