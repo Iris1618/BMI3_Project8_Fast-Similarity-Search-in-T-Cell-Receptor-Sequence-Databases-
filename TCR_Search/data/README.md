@@ -8,7 +8,6 @@ All ready-to-use inputs are under TCR_Search/data/.
   organised as sequence_length_comparison/ and length*_gqe_frequency/.
 - examples/: the application's small demonstration inputs.
 - sources/: the VDJdb license.
-- legacy/: the original ZIP and old standalone 8/12/18 GQE queries.
 
 ## Run from TCR_Search
 
@@ -30,6 +29,5 @@ Source: [VDJdb 2026-06-03](https://github.com/antigenomics/vdjdb-db/releases/tag
 Keep every annotation row grouped by reference_id, and attach annotations only
 after retrieval. Antigen annotations do not determine correct sequence matches.
 
-The legacy ZIP has its old internal data/ paths. It is retained as an archive;
-the current files are already unpacked here and no extraction is needed.
+The current files are already unpacked here; no archive extraction is needed.
 See [input preparation](../../draft/Input_Source/README.md) for regeneration.
