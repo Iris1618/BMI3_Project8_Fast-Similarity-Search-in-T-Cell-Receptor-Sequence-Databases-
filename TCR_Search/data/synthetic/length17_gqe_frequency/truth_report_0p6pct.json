@@ -1,0 +1,13 @@
+{
+  "algorithm": "draft.Verification.verification_basic.verification_basic",
+  "distance": "unit-cost global Levenshtein",
+  "thresholds": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "summary_rows": 244,
+  "match_rows": 110,
+  "zero_hit_rows": 134
+}
