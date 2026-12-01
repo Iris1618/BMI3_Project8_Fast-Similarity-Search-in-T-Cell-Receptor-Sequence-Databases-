@@ -1,10 +1,9 @@
-"""Validate and benchmark indexed search against exhaustive search.
+"""
+Validate and benchmark indexed search against exhaustive search.
 
-Adapted from Exhaustive_Benchmark/compare.py at upstream commit 76316aa.
-Both methods use the final verifier in verification.py. The application passes
-its indexed-search function in, keeping this module independent of main.py.
+Both methods use the final verifier in verification.py.
 
-References for three packages:
+References for three modules:
 https://docs.python.org/3.12/library/time.html#time.perf_counter
 https://docs.python.org/3.12/library/tracemalloc.html
 https://docs.python.org/3.12/library/gc.html#gc.collect
@@ -40,7 +39,6 @@ def validation_rows(references, queries, index, d, indexed_search, strategy="spr
         expected = exhaustive_matches(query, references, d)
         observed = indexed_search(index, query, d, strategy)
         candidates = index.generate_candidates(query, d, strategy)
-        # Compare reference IDs first, then compare the distances for shared IDs.
         missing = sorted(expected.keys() - observed.keys())
         unexpected = sorted(observed.keys() - expected.keys())
         wrong = sorted(
@@ -74,13 +72,11 @@ def _require_matching_results(references, queries, index, d, indexed_search, str
     return rows
 
 
-#measure the time to process a batch of queries for a method
+#measure the time to process a batch of queries for a method and the average time for a single query
 def _batch_time(queries, operation):
-    # perf_counter measures elapsed time; the difference is in seconds.
     start = time.perf_counter()
     for query in queries.values():
         operation(query)
-    # Convert seconds to milliseconds and report the average for one query.
     return (time.perf_counter() - start) * 1000 / len(queries)
 
 
@@ -99,16 +95,10 @@ def benchmark(references, queries, d, k, repeats, indexed_search, strategy="spre
         index = InvertedIndex(references, k)
         build_ms.append((time.perf_counter() - start) * 1000)
 
-    # Candidate statistics and validation are outside timed search loops.
-    candidates = {
-        qid: index.generate_candidates(query, d, strategy)
-        for qid, query in queries.items()
-    }
     operations = {
         "exhaustive": lambda query: exhaustive_matches(query, references, d),
         "indexed": lambda query: indexed_search(index, query, d, strategy),
     }
-    # Both methods run once before measurement to warm up.
     first_query = next(iter(queries.values()))
     for operation in operations.values():
         operation(first_query)
@@ -120,8 +110,16 @@ def benchmark(references, queries, d, k, repeats, indexed_search, strategy="spre
         for name in order:
             samples[name].append(_batch_time(queries, operations[name]))
 
-    eligible_total = sum(c.length_eligible_count for c in candidates.values())
-    candidate_total = sum(len(c.candidate_ids) for c in candidates.values())
+    # Reuse candidate statistics collected during correctness validation.
+    eligible_total = sum(
+        row["length_eligible_count"] for row in validation
+    )
+    candidate_total = sum(
+        row["candidate_count"] for row in validation
+    )
+    fallback_count = sum(
+        row["index_mode"] == "fallback" for row in validation
+    )
     # Compare the number of DP checks with length-filtered exhaustive search.
     metadata = {
         "reference_count": len(references), "query_count": len(queries),
@@ -132,7 +130,7 @@ def benchmark(references, queries, d, k, repeats, indexed_search, strategy="spre
         "validation_query_count": len(validation), "validation_mismatch_count": 0,
         # All IDs and distances must agree before timing; undefined with no true matches.
         "retrieval_recall": 1.0 if any(row["expected_matches"] for row in validation) else None,
-        "fallback_count": sum(c.mode == "fallback" for c in candidates.values()),
+        "fallback_count": fallback_count,
         "candidate_count_total": candidate_total,
         "length_eligible_count_total": eligible_total,
         "dp_reduction_fraction": 1 - candidate_total / eligible_total if eligible_total else None,
@@ -150,7 +148,7 @@ def benchmark(references, queries, d, k, repeats, indexed_search, strategy="spre
             "Measured in separate tracing runs after timing, outside all timing samples."
         ),
     }
-    # SE describes variation between repeated timings of the same query batch.
+    # Calculate the standard error of the mean from repeated batch timings.
     rows = [{
         "method": name, "unit": "ms_per_query",
         "observations_per_repeat": len(queries),
@@ -187,10 +185,8 @@ def memory_comparison(references, queries, d, k, indexed_search, strategy="sprea
 
     rows = []
     for method in ("exhaustive", "indexed"):
-        # Request a collection before each run; this does not guarantee that
-        # memory is returned to the operating system or that both runs match.
+        # Run garbage collection before each memory measurement to use the same preparation step for both methods.
         gc.collect()
-        # Inputs are already loaded, so only later Python allocations are traced.
         tracemalloc.start()
         try:
             index = InvertedIndex(references, k) if method == "indexed" else None
@@ -200,10 +196,9 @@ def memory_comparison(references, queries, d, k, indexed_search, strategy="sprea
                 else:
                     result = indexed_search(index, query, d, strategy)
                 del result
-            # These values are traced Python allocations, not total process RSS.
+            # These values are traced Python allocations
             current, peak = tracemalloc.get_traced_memory()
         finally:
-            # Stop tracing even if a search raises an error.
             tracemalloc.stop()
         rows.append({
             "method": method, "reference_count": len(references),
@@ -229,7 +224,7 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def summarize_benchmarks(input_dir, vary="gqe"):
+def summarize_benchmarks(input_dir, vary):
     """Return one summary row for each saved benchmark run."""
     metadata_files = sorted(Path(input_dir).glob("*.metadata.json"))
     if not metadata_files:
