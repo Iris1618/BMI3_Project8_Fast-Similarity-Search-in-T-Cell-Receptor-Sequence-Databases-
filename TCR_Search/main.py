@@ -9,7 +9,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 from tcr_search.benchmark import COMPARISONS, benchmark, memory_comparison, summarize_benchmarks, validation_rows, write_csv
-from tcr_search.data_input import read_annotations, read_records, read_sequences
+from tcr_search.data_input import STRATEGIES, read_annotations, read_records, read_sequences
 from tcr_search.exhaustive_search import exhaustive_matches
 from tcr_search.inverted_index import InvertedIndex
 from tcr_search.verification import verify
@@ -18,9 +18,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 RESULTS = PROJECT_ROOT / "results"
 
 
-def indexed_matches(index, query, d):
+def indexed_matches(index, query, d, strategy="spread"):
     """Return verified matches from the index candidates."""
-    candidates = index.generate_candidates(query, d)
+    candidates = index.generate_candidates(query, d, strategy)
     matches = {}
     for reference_id in candidates.candidate_ids:
         distance = verify(query, index.references[reference_id], d)
@@ -66,6 +66,9 @@ def build_parser():
         command.add_argument("--k", type=integer_at_least(1),
                              nargs=nargs,
                              default=[3] if name == "benchmark" else 3)
+        command.add_argument("--strategy", choices=STRATEGIES, nargs=nargs,
+                             default=["spread"] if name == "benchmark" else "spread",
+                             help="seed placement; multiple values require --vary strategy")
         command.add_argument("--limit", type=integer_at_least(1))
         outputs = command.add_mutually_exclusive_group()
         outputs.add_argument("--output", type=Path, help="new output file; existing files are not overwritten")
@@ -109,10 +112,11 @@ def run_benchmarks(args):
         raise ValueError("multiple query files are only used with --vary length")
     if len(args.reference) > 1 and args.vary not in ("gqe", "size", "length"):
         raise ValueError("use one reference file when varying distance or seed settings")
-    for values, comparison in ((args.d, "distance"), (args.k, "seed_length")):
+    for values, comparison in ((args.d, "distance"), (args.k, "seed_length"),
+                               (args.strategy, "strategy")):
         if len(values) > 1 and args.vary != comparison:
             raise ValueError(f"multiple {comparison} values require --vary {comparison}")
-    run_count = len(args.reference) * len(args.d) * len(args.k)
+    run_count = len(args.reference) * len(args.d) * len(args.k) * len(args.strategy)
     if run_count > 1 and args.output_dir is None:
         raise ValueError("multiple benchmark runs require --output-dir")
     if args.output_dir is not None and args.metadata is not None:
@@ -135,12 +139,12 @@ def run_benchmarks(args):
         raise ValueError("query files must have the same number of queries")
 
     # Check every output path before starting the benchmarks.
-    runs = [(reference, query, d, k)
+    runs = [(reference, query, d, k, strategy)
             for reference, query in zip(args.reference, query_files)
-            for d in args.d for k in args.k]
+            for d in args.d for k in args.k for strategy in args.strategy]
     if args.output_dir is not None:
         output_files = []
-        for reference, query, d, k in runs:
+        for reference, query, d, k, strategy in runs:
             name = reference.stem.removeprefix("reference_")
             if args.vary == "length":
                 name = reference.parent.name
@@ -148,6 +152,8 @@ def run_benchmarks(args):
                 name = f"d{d}"
             elif args.vary == "seed_length":
                 name = f"k{k}"
+            elif args.vary == "strategy":
+                name = strategy
             output_files.append(args.output_dir / (name + ".csv"))
     else:
         output_files = [args.output if args.output is not None else RESULTS / "benchmark.csv"]
@@ -156,10 +162,10 @@ def run_benchmarks(args):
     summary_file = args.output_dir / "summary.csv" if args.output_dir is not None else None
     prepare_outputs(output_files + metadata_files + ([summary_file] if summary_file else []))
 
-    for (reference_path, query_path, d, k), output, metadata_path in zip(
+    for (reference_path, query_path, d, k, strategy), output, metadata_path in zip(
             runs, output_files, metadata_files):
         metadata, rows = benchmark(databases[reference_path], query_sets[query_path], d, k,
-                                   args.repeats, indexed_matches)
+                                   args.repeats, indexed_matches, strategy)
         metadata.update(reference_path=str(reference_path.resolve()), query_path=str(query_path.resolve()))
         write_csv(output, rows)
         with metadata_path.open("x", encoding="utf-8") as handle:
@@ -185,7 +191,7 @@ def run_search(args, references, query_records, annotations):
         for query_id, record in query_records.items():
             query = record["sequence"]
             if index is not None:
-                matches = indexed_matches(index, query, args.d)
+                matches = indexed_matches(index, query, args.d, args.strategy)
             else:
                 matches = exhaustive_matches(query, references, args.d)
             row = {
@@ -253,9 +259,10 @@ def main(argv=None):
         prepare_outputs([output])
         if args.command == "validate":
             rows = validation_rows(references, queries, InvertedIndex(references, args.k),
-                                   args.d, indexed_matches)
+                                   args.d, indexed_matches, args.strategy)
         else:
-            rows = memory_comparison(references, queries, args.d, args.k, indexed_matches)
+            rows = memory_comparison(references, queries, args.d, args.k,
+                                     indexed_matches, args.strategy)
         write_csv(output, rows)
 
         if args.command == "validate":

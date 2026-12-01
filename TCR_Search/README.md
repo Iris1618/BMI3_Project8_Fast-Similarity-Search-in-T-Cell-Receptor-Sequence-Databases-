@@ -40,9 +40,12 @@ python main.py search `
 
 Output: one JSONL record per query, including matches, distances and annotations. Add `--method exhaustive` to search without the index.
 
+Indexed search defaults to `--strategy spread`. Use `--strategy prefix` to place seeds consecutively from the query start. The same option is available for `validate` and `memory`.
+
 ## Benchmark
 
 Compare indexed and exhaustive search using the same DP verifier. `d`: maximum edit distance; `k`: seed length; `repeats`: timing repetitions.
+The first five experiments use the default `spread` strategy.
 
 ### 1. Database size
 
@@ -106,6 +109,25 @@ python main.py benchmark `
   --d 2 --k 2 3 4 --repeats 5 `
   --output-dir results/seed_length
 ```
+
+### 6. Seed placement strategy
+
+Use the same length-12 synthetic reference database and 61 queries as the distance and seed-length experiments. Keep `d=2`, `k=3` and five repeats fixed; vary only seed placement.
+
+```powershell
+$data = "data/synthetic/sequence_length_comparison/length12"
+python main.py benchmark `
+  --vary strategy `
+  --reference "$data/reference.tsv" --queries "$data/queries.tsv" `
+  --d 2 --k 3 --strategy spread prefix --repeats 5 `
+  --output-dir results/seed_strategy
+```
+
+This produces `spread.csv`, `prefix.csv`, their metadata files and `summary.csv`. Each strategy is checked against exhaustive search before timing. The strategy summary includes retrieval recall (empty if there are no true matches), correctness mismatch count, DP reduction fraction, average candidates, search time and memory.
+
+For a length-12 query, zero-based seed starts are `(0, 4, 9)` for `spread` and `(0, 3, 6)` for `prefix`. The query file also contains insertion/deletion and short-query cases, so query lengths vary. Both strategies use the same short-query fallback. At `d=0`, or when query length equals `k * (d + 1)`, their seed positions coincide.
+
+Compare candidate counts and search times within this shared dataset; both strategies must return identical match IDs and exact distances. Index construction is independent of seed placement. Other benchmark modes accept one fixed strategy; multiple strategies require `--vary strategy`.
 
 ### Output
 

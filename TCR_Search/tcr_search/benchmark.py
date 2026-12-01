@@ -29,16 +29,17 @@ COMPARISONS = {
     "length": ("query_path", "query_ids"),
     "distance": ("d",),
     "seed_length": ("k",),
+    "strategy": ("strategy",),
 }
 
 #checks whether indexed search gives the same results as exhaustive search.
-def validation_rows(references, queries, index, d, indexed_search):
+def validation_rows(references, queries, index, d, indexed_search, strategy="spread"):
     """Compare exact IDs and distances, including queries with no matches."""
     rows = []
     for query_id, query in queries.items():
         expected = exhaustive_matches(query, references, d)
-        observed = indexed_search(index, query, d)
-        candidates = index.generate_candidates(query, d)
+        observed = indexed_search(index, query, d, strategy)
+        candidates = index.generate_candidates(query, d, strategy)
         # Compare reference IDs first, then compare the distances for shared IDs.
         missing = sorted(expected.keys() - observed.keys())
         unexpected = sorted(observed.keys() - expected.keys())
@@ -48,7 +49,7 @@ def validation_rows(references, queries, index, d, indexed_search):
             if expected[rid] != observed[rid]
         )
         rows.append({
-            "query_id": query_id, "query_sequence": query, "d": d,
+            "query_id": query_id, "query_sequence": query, "d": d, "strategy": strategy,
             "comparison": "indexed_vs_exhaustive",
             "expected_matches": len(expected), "observed_matches": len(observed),
             "match": not (missing or unexpected or wrong),
@@ -63,13 +64,14 @@ def validation_rows(references, queries, index, d, indexed_search):
 
 
 #checks that the two search methods agree before the benchmark continues.
-def _require_matching_results(references, queries, index, d, indexed_search):
-    rows = validation_rows(references, queries, index, d, indexed_search)
+def _require_matching_results(references, queries, index, d, indexed_search, strategy):
+    rows = validation_rows(references, queries, index, d, indexed_search, strategy)
     failures = sum(not row["match"] for row in rows)
     if failures:
         raise ValueError(
             f"Correctness check failed for {failures} queries; run validate"
         )
+    return rows
 
 
 #measure the time to process a batch of queries for a method
@@ -83,13 +85,13 @@ def _batch_time(queries, operation):
 
 
 #the main comparison between exhaustive search and indexed search
-def benchmark(references, queries, d, k, repeats, indexed_search):
+def benchmark(references, queries, d, k, repeats, indexed_search, strategy="spread"):
     """Validate results, time both methods, then measure memory separately."""
     if not references or not queries or type(repeats) is not int or repeats < 2:
         raise ValueError("benchmark needs non-empty inputs and at least two repeats")
 
     index = InvertedIndex(references, k)
-    _require_matching_results(references, queries, index, d, indexed_search)
+    validation = _require_matching_results(references, queries, index, d, indexed_search, strategy)
 
     build_ms = []
     for _ in range(repeats):
@@ -99,12 +101,12 @@ def benchmark(references, queries, d, k, repeats, indexed_search):
 
     # Candidate statistics and validation are outside timed search loops.
     candidates = {
-        qid: index.generate_candidates(query, d)
+        qid: index.generate_candidates(query, d, strategy)
         for qid, query in queries.items()
     }
     operations = {
         "exhaustive": lambda query: exhaustive_matches(query, references, d),
-        "indexed": lambda query: indexed_search(index, query, d),
+        "indexed": lambda query: indexed_search(index, query, d, strategy),
     }
     # Both methods run once before measurement to warm up.
     first_query = next(iter(queries.values()))
@@ -125,8 +127,11 @@ def benchmark(references, queries, d, k, repeats, indexed_search):
         "reference_count": len(references), "query_count": len(queries),
         "average_reference_length": statistics.mean(map(len, references.values())),
         "average_query_length": statistics.mean(map(len, queries.values())),
-        "query_ids": list(queries), "d": d, "k": k,
+        "query_ids": list(queries), "d": d, "k": k, "strategy": strategy,
         "repeats": repeats,
+        "validation_query_count": len(validation), "validation_mismatch_count": 0,
+        # All IDs and distances must agree before timing; undefined with no true matches.
+        "retrieval_recall": 1.0 if any(row["expected_matches"] for row in validation) else None,
         "fallback_count": sum(c.mode == "fallback" for c in candidates.values()),
         "candidate_count_total": candidate_total,
         "length_eligible_count_total": eligible_total,
@@ -156,7 +161,7 @@ def benchmark(references, queries, d, k, repeats, indexed_search):
     # Memory is measured separately so tracing does not affect the timing samples.
     memory_by_method = {
         row["method"]: row
-        for row in memory_comparison(references, queries, d, k, indexed_search)
+        for row in memory_comparison(references, queries, d, k, indexed_search, strategy)
     }
     for row in rows:
         memory = memory_by_method[row["method"]]
@@ -165,7 +170,7 @@ def benchmark(references, queries, d, k, repeats, indexed_search):
     return metadata, rows
 
 
-def memory_comparison(references, queries, d, k, indexed_search):
+def memory_comparison(references, queries, d, k, indexed_search, strategy="spread"):
     """Measure incremental Python allocations after loading the input data.
 
     Each method uses a separate tracing run. Indexed search includes one index
@@ -177,7 +182,7 @@ def memory_comparison(references, queries, d, k, indexed_search):
     if tracemalloc.is_tracing():
         raise RuntimeError("memory comparison requires tracemalloc to be stopped initially")
     index = InvertedIndex(references, k)
-    _require_matching_results(references, queries, index, d, indexed_search)
+    _require_matching_results(references, queries, index, d, indexed_search, strategy)
     del index
 
     rows = []
@@ -193,7 +198,7 @@ def memory_comparison(references, queries, d, k, indexed_search):
                 if method == "exhaustive":
                     result = exhaustive_matches(query, references, d)
                 else:
-                    result = indexed_search(index, query, d)
+                    result = indexed_search(index, query, d, strategy)
                 del result
             # These values are traced Python allocations, not total process RSS.
             current, peak = tracemalloc.get_traced_memory()
@@ -202,7 +207,7 @@ def memory_comparison(references, queries, d, k, indexed_search):
             tracemalloc.stop()
         rows.append({
             "method": method, "reference_count": len(references),
-            "query_count": len(queries), "d": d, "k": k,
+            "query_count": len(queries), "d": d, "k": k, "strategy": strategy,
             "incremental_peak_python_bytes": peak,
             "python_bytes_retained_at_end": current,
             "scope": (
@@ -233,15 +238,17 @@ def summarize_benchmarks(input_dir, vary="gqe"):
     summary_rows = []
     first_metadata = None
     settings = ("query_path", "query_ids", "query_count", "reference_count",
-                "d", "k", "repeats")
+                "d", "k", "repeats", "strategy")
     settings = [setting for setting in settings if setting not in COMPARISONS[vary]]
-    if vary in ("distance", "seed_length"):
+    if vary in ("distance", "seed_length", "strategy"):
         settings.append("reference_path")
 
     for metadata_file in metadata_files:
         # Read the metadata and its matching benchmark CSV.
         with metadata_file.open(encoding="utf-8-sig") as file:
             metadata = json.load(file)
+        # Reports saved before the strategy option always used spread.
+        metadata.setdefault("strategy", "spread")
         csv_file = metadata_file.with_name(
             metadata_file.name.removesuffix(".metadata.json") + ".csv")
         with csv_file.open(encoding="utf-8-sig", newline="") as file:
@@ -269,6 +276,11 @@ def summarize_benchmarks(input_dir, vary="gqe"):
 
         reference_name = Path(metadata["reference_path"]).stem
         summary_row = {"reference": reference_name}
+        if vary == "strategy":
+            summary_row["strategy"] = metadata["strategy"]
+            summary_row["retrieval_recall"] = metadata.get("retrieval_recall")
+            summary_row["validation_mismatch_count"] = metadata.get("validation_mismatch_count")
+            summary_row["dp_reduction_fraction"] = metadata.get("dp_reduction_fraction")
         if vary == "gqe":
             # This label is only relevant to the GQE frequency experiment.
             percentage = reference_name.removeprefix("reference_gqe_").removesuffix("pct")
@@ -295,7 +307,7 @@ def summarize_benchmarks(input_dir, vary="gqe"):
     # Sort by the condition changed in this experiment.
     sort_column = {"gqe": "gqe_percentage", "size": "reference_count",
                    "length": "average_reference_length", "distance": "d",
-                   "seed_length": "k"}[vary]
+                   "seed_length": "k", "strategy": "strategy"}[vary]
     summary_rows.sort(key=lambda row: (
         row[sort_column] is None, row[sort_column] or 0, row["reference"]))
     return summary_rows
