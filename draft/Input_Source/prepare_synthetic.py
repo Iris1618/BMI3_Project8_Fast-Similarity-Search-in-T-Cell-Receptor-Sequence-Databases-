@@ -1,15 +1,13 @@
 """Generate synthetic references, edited queries and common GQE queries."""
 
 import argparse
-import json
 from pathlib import Path
 import random
 import shutil
 
 from draft.Verification.verification_basic import verification_basic
 from .common import (
-    AMINO_ACIDS, PYTHON_VERSION, QUERY_FIELDS, REFERENCE_FIELDS,
-    query_row, sequence_id, write_json, write_tsv,
+    AMINO_ACIDS, QUERY_FIELDS, REFERENCE_FIELDS, query_row, sequence_id, write_tsv,
 )
 
 MOTIF = "GQE"
@@ -71,10 +69,9 @@ def edit_sequence(source, operation, count, rng):
     raise ValueError("Could not produce a query at the requested source distance")
 
 
-def write_queries(directory, references, sources, args, length, name, label):
+def write_queries(directory, references, sources, args, length, name):
     # PLAN edits -> CREATE queries -> ADD short and candidate-negative queries -> SAVE.
     queries = []
-    histories = []
     rng = random.Random(args.seed + length * 10 + 3)
     operations = [("exact_copy", 0)]
     for operation in ("substitution", "insertion", "deletion"):
@@ -88,7 +85,6 @@ def write_queries(directory, references, sources, args, length, name, label):
             row = query_row(query_id, sequence, operation, source_id=references[source],
                             source=source, edits=len(events), distance=distance)
             queries.append(row)
-            histories.append({"query_id": query_id, "events": events})
 
     for length_short in (1, 2, 3):
         for letter in "AW":
@@ -101,17 +97,7 @@ def write_queries(directory, references, sources, args, length, name, label):
         query_id = f"{name}_Q{len(queries) + 1:04d}"
         queries.append(query_row(query_id, "".join(letters), "candidate_no_match"))
 
-    write_tsv(directory / f"queries_{label}pct.tsv", QUERY_FIELDS, queries)
-    with (directory / f"edit_history_{label}pct.jsonl").open("w", encoding="utf-8") as handle:
-        for history in histories:
-            handle.write(json.dumps(history) + "\n")
-    categories = {}
-    for row in queries:
-        category = row["category"]
-        if category not in categories:
-            categories[category] = 0
-        categories[category] += 1
-    return categories
+    write_tsv(directory / "queries.tsv", QUERY_FIELDS, queries)
 
 
 def make_probes(output, length, sources, existing, args):
@@ -159,91 +145,60 @@ def make_probes(output, length, sources, existing, args):
     raise ValueError("Too few distinct GQE queries. Reduce --probe-count or increase --size")
 
 
-def prepare(args, output):
-    # CREATE two pools -> MIX each proportion -> SAVE libraries -> MAKE shared GQE queries.
-    reports = []
-    motif_counts = []
-    for percentage in args.motif_percentages:
-        motif_counts.append(round(args.size * percentage / 100))
+def save_references(path, sequences):
+    # ASSIGN stable IDs -> CHECK duplicates -> WRITE the reference table.
+    references = {}
+    rows = []
+    used_ids = set()
+    for sequence in sequences:
+        reference_id = sequence_id("SYN_", sequence)
+        if reference_id in used_ids:
+            raise ValueError("Duplicate reference ID or sequence")
+        used_ids.add(reference_id)
+        references[sequence] = reference_id
+        rows.append({"reference_id": reference_id, "sequence": sequence})
+    write_tsv(path, REFERENCE_FIELDS, rows)
+    return references
 
+
+def prepare(args, output):
+    # SAVE one 0% control per length and one GQE-frequency experiment.
     for length in args.lengths:
         absent_rng = random.Random(args.seed + length * 10)
-        present_rng = random.Random(args.seed + length * 10 + 1)
         absent = make_pool(length, args.size, MOTIF, False, absent_rng)
-        present = make_pool(length, args.size, MOTIF, True, present_rng)
+        sequences = absent.copy()
+        shuffle_rng = random.Random(args.seed + length * 10 + 2)
+        shuffle_rng.shuffle(sequences)
+        comparison = output / "sequence_length_comparison" / f"length{length}"
+        references = save_references(comparison / "reference.tsv", sequences)
+        write_queries(comparison, references, absent[:args.anchors], args,
+                      length, f"L{length}_motif000")
 
+        if length != args.gqe_length:
+            continue
+        present_rng = random.Random(args.seed + length * 10 + 1)
+        present = make_pool(length, args.size, MOTIF, True, present_rng)
+        directory = output / f"length{length}_gqe_frequency"
+        motif_counts = []
         for percentage in args.motif_percentages:
             motif_count = round(args.size * percentage / 100)
+            motif_counts.append(motif_count)
             sequences = absent[:args.size - motif_count] + present[:motif_count]
             shuffle_rng = random.Random(args.seed + length * 10 + 2)
             shuffle_rng.shuffle(sequences)
-            references = {}
-            reference_rows = []
-            used_ids = set()
-            for sequence in sequences:
-                reference_id = sequence_id("SYN_", sequence)
-                if reference_id in used_ids:
-                    raise ValueError("Duplicate reference ID or sequence")
-                used_ids.add(reference_id)
-                references[sequence] = reference_id
-                reference_rows.append({"reference_id": reference_id, "sequence": sequence})
-
-            # Keep integer labels padded; use p for a decimal point (0p6 = 0.6%).
-            percentage_label = f"{percentage:03g}".replace(".", "p")
-            name = f"L{length}_motif{percentage_label}"
-            directory = output / f"length{length}_gqe_frequency"
             label = f"{percentage:g}".replace(".", "p")
-            write_tsv(directory / f"reference_gqe_{label}pct.tsv", REFERENCE_FIELDS, reference_rows)
-            categories = write_queries(directory, references, absent[:args.anchors], args, length, name, label)
-            actual_motif_count = 0
-            for sequence in sequences:
-                if MOTIF in sequence:
-                    actual_motif_count += 1
-            report = {
-                "name": name, "reference_count": len(references), "reference_length": length,
-                "motif": MOTIF, "motif_count": actual_motif_count,
-                "target_motif_percentage": percentage,
-                "actual_motif_percentage": 100 * actual_motif_count / len(references),
-                "query_categories": categories, "seed": args.seed,
-            }
-            write_json(directory / f"generation_report_{label}pct.json", report)
-            reports.append(report)
+            save_references(directory / f"reference_gqe_{label}pct.tsv", sequences)
+        shutil.copyfile(comparison / "queries.tsv", directory / "queries.tsv")
 
-            # Keep the original length-comparison layout, using the 0% control.
-            if percentage == 0:
-                comparison = output / "sequence_length_comparison" / f"length{length}"
-                comparison.mkdir(parents=True, exist_ok=True)
-                for source_name, target_name in (
-                    (f"reference_gqe_{label}pct.tsv", "reference.tsv"),
-                    (f"queries_{label}pct.tsv", "queries.tsv"),
-                    (f"edit_history_{label}pct.jsonl", "edit_history.jsonl"),
-                    (f"generation_report_{label}pct.json", "generation_report.json"),
-                ):
-                    shutil.copyfile(directory / source_name, comparison / target_name)
-
-        # All positive-proportion libraries contain this prefix of the same pool.
         positive_counts = []
         for count in motif_counts:
             if count > 0:
                 positive_counts.append(count)
-        shared_count = 0
-        if positive_counts:
-            shared_count = min(positive_counts)
-        existing = set(absent[:args.size - min(motif_counts)])
+        shared_count = min(positive_counts) if positive_counts else 0
+        existing = set(absent)
         existing.update(present[:max(motif_counts)])
         make_probes(output, length, present[:shared_count], existing, args)
-
-    write_json(output / "generation_report.json", {
-        "size": args.size, "lengths": args.lengths, "motif": MOTIF,
-        "motif_percentages": args.motif_percentages, "max_edits": args.max_edits,
-        "anchors": args.anchors, "seed": args.seed, "probe_seed": args.probe_seed,
-        "probe_count_per_length": args.probe_count, "python_version": PYTHON_VERSION,
-        "simulation": "Amino acid stress tests with C/F anchors and interior edits",
-        "negative_query_status": "candidate_no_match queries await exhaustive validation",
-        "source_distance": "Checked using verification_basic for generated edits",
-        "datasets": reports,
-    })
-    print(f"Created {len(reports)} synthetic libraries")
+    print("Created length-comparison inputs and one GQE-frequency experiment")
 
 
 def main():
@@ -252,6 +207,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="New output directory")
     parser.add_argument("--size", type=int, default=1000)
     parser.add_argument("--lengths", nargs="+", type=int, default=[13, 14, 17])
+    parser.add_argument("--gqe-length", type=int, help="GQE experiment length; defaults to the middle requested length")
     parser.add_argument("--motif-percentages", nargs="+", type=float, default=[0.0, 0.6, 6.0])
     parser.add_argument("--anchors", type=int, default=5)
     parser.add_argument("--max-edits", type=int, default=3)
@@ -261,6 +217,10 @@ def main():
     args = parser.parse_args()
     args.lengths = sorted(set(args.lengths))
     args.motif_percentages = sorted(set(args.motif_percentages))
+    if args.gqe_length is None:
+        args.gqe_length = args.lengths[len(args.lengths) // 2]
+    if args.gqe_length not in args.lengths:
+        parser.error("GQE length must be one of --lengths")
 
     if args.size < 1 or not 1 <= args.anchors <= args.size:
         parser.error("Size and anchors must be positive, and anchors must fit in the library")
@@ -271,8 +231,8 @@ def main():
     if not 0 <= args.max_edits <= min(args.lengths) - 2:
         parser.error("Requested edits must fit the interior of the shortest sequence")
     # Each free position has 20 choices: do not request more than the pool can hold.
-    if args.size > 20 ** (min(args.lengths) - len(MOTIF) - 2):
-        parser.error("Size exceeds the possible distinct motif sequences at the shortest length")
+    if args.size > 20 ** (args.gqe_length - len(MOTIF) - 2):
+        parser.error("Size exceeds the possible distinct motif sequences at the GQE experiment length")
     has_positive_library = False
     for percentage in args.motif_percentages:
         if not 0 <= percentage <= 100:

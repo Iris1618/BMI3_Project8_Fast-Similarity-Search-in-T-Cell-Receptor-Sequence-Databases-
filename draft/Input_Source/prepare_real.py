@@ -7,8 +7,7 @@ from pathlib import Path
 import random
 
 from .common import (
-    AMINO_ACIDS, PYTHON_VERSION, QUERY_FIELDS, REFERENCE_FIELDS,
-    file_checksum, query_row, sequence_id, valid_sequence, write_json, write_tsv,
+    QUERY_FIELDS, REFERENCE_FIELDS, query_row, sequence_id, valid_sequence, write_tsv,
 )
 
 
@@ -20,7 +19,6 @@ def prepare(args, output):
         "missing_cdr3": 0, "invalid_amino_acid": 0,
         "normalised_rows": 0, "excluded_species_or_chain": 0,
     }
-    excluded = []
     with args.input.open(encoding="utf-8-sig", newline="") as source:
         columns = source.readline().rstrip("\r\n").split("\t")
         if len(set(columns)) != len(columns):
@@ -50,7 +48,6 @@ def prepare(args, output):
                 else:
                     reason = "invalid_amino_acid"
                 counts[reason] += 1
-                excluded.append({"source_line": line_number, "cdr3": row["cdr3"], "reason": reason})
                 continue
 
             counts["valid_rows"] += 1
@@ -81,24 +78,6 @@ def prepare(args, output):
         for sequence in sequences:
             row = {"reference_id": ids[sequence], "records": records[sequence]}
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-    write_tsv(output / "excluded_target_rows.tsv", ["source_line", "cdr3", "reason"], excluded)
-
-    # COUNT lengths and flag unusual lengths without removing those sequences.
-    length_counts = {}
-    flagged_rows = []
-    for sequence in sequences:
-        length = len(sequence)
-        if length not in length_counts:
-            length_counts[length] = 0
-        length_counts[length] += 1
-        if length < 8 or length > 30:
-            flagged_rows.append({"reference_id": ids[sequence], "sequence": sequence, "length": length})
-    length_rows = []
-    for length in sorted(length_counts):
-        length_rows.append({"length": length, "unique_sequences": length_counts[length]})
-    write_tsv(output / "length_distribution.tsv", ["length", "unique_sequences"], length_rows)
-    write_tsv(output / "length_review_flags.tsv", ["reference_id", "sequence", "length"], flagged_rows)
-
     # SHUFFLE once -> TAKE nested subsets -> SAMPLE queries from the smallest.
     reference_rng = random.Random(args.seed)
     reference_rng.shuffle(sequences)
@@ -117,16 +96,6 @@ def prepare(args, output):
         query_rows.append(row)
     write_tsv(output / "queries.tsv", QUERY_FIELDS, query_rows)
 
-    counts["unique_sequences"] = len(records)
-    counts["duplicate_rows_merged"] = counts["valid_rows"] - len(records)
-    write_json(output / "cleaning_report.json", {
-        "input_filename": args.input.name, "input_sha256": file_checksum(args.input),
-        "species": args.species, "gene": args.gene, "alphabet": AMINO_ACIDS,
-        "reference_sizes": args.sizes, "query_count": args.queries,
-        "reference_seed": args.seed, "query_seed": args.seed + 1,
-        "python_version": PYTHON_VERSION, "counts": counts,
-        "length_review": "Lengths outside 8-30 aa are flagged and retained",
-    })
     print(f"Kept {counts['valid_rows']} records and {len(records)} unique sequences")
 
 
