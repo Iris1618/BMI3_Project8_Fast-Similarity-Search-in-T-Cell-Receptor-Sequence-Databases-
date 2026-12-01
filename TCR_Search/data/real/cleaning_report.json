@@ -1,0 +1,54 @@
+{
+  "counts": {
+    "raw_rows": 197729,
+    "excluded_human_nontrb": 60836,
+    "excluded_nonhuman": 16318,
+    "human_trb_rows": 120575,
+    "valid_human_trb_rows": 120575,
+    "normalised_rows": 0,
+    "unique_sequences": 111414,
+    "duplicate_rows_merged": 9161,
+    "sequences_with_multiple_source_rows": 6666,
+    "excluded_missing_cdr3": 0,
+    "excluded_noncanonical_amino_acid": 0,
+    "length_review_flags_retained": 42
+  },
+  "seed": 20261111,
+  "query_sampling_seed": 20261112,
+  "reference_sizes": [
+    1000,
+    5000,
+    10000
+  ],
+  "query_count": 100,
+  "length_review_range": [
+    8,
+    30
+  ],
+  "length_flags_are_excluded": false,
+  "filter": {
+    "species": "HomoSapiens",
+    "gene": "TRB",
+    "alphabet": "ACDEFGHIKLMNPQRSTVWY"
+  },
+  "source_member": "vdjdb-2026-06-03/vdjdb.slim.txt",
+  "source_fields": [
+    "gene",
+    "cdr3",
+    "species",
+    "antigen.epitope",
+    "antigen.gene",
+    "antigen.species",
+    "complex.id",
+    "v.segm",
+    "j.segm",
+    "mhc.a",
+    "mhc.b",
+    "mhc.class",
+    "reference.id",
+    "vdjdb.score",
+    "TCR_hash",
+    "j.start",
+    "v.end"
+  ]
+}
