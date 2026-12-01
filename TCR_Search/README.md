@@ -44,6 +44,35 @@ Each GQE query changes one residue outside GQE and has no exact reference match.
 Six templates are reused for the ten queries, so these are not ten independent
 biological samples.
 
+## Why these settings?
+
+The lengths come from the 111,414 unique human TRB sequences in our cleaned
+[VDJdb 2026-06-03 release](https://github.com/antigenomics/vdjdb-db/releases/tag/2026-06-03).
+After sorting their lengths, the nearest-rank 10th, 50th and 90th percentiles
+are **13, 14 and 17 amino acids**. These cover shorter, median and longer
+references in this dataset. They are experimental settings for this benchmark.
+
+For the GQE-frequency experiment, we fix the length at **14 aa**, the real-data
+median. Keeping reference length, database size, queries and search parameters
+fixed allows us to compare the effect of changing GQE prevalence.
+
+GQE occurs in 637 of the 111,414 real sequences, or **0.5717%**. In a synthetic
+library of 1,000 references, this corresponds to about 5.72 sequences. Rounding
+to six gives the **0.6%** baseline.
+
+| GQE proportion | Count in 1,000 references | Reason |
+| --- | --- | --- |
+| 0% | 0 | Control with no GQE. |
+| 0.6% | 6 | Rounded real-data baseline. |
+| 6% | 60 | Artificial tenfold enrichment of that baseline. |
+
+The same motif alone does not make two complete sequences close in edit distance.
+This experiment tests how a shared short pattern affects candidate generation.
+
+The nested real-reference sizes of 1,000/5,000/10,000 and the 100 shared queries
+are configurable starting workloads for testing scale. Using the same queries
+across subsets keeps the query workload fixed as the database grows.
+
 ## Run
 
 With no arguments, search the length-14 comparison inputs using d=1 and k=3:
