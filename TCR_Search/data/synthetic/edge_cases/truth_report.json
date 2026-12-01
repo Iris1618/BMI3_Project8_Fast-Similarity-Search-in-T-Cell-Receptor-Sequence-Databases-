@@ -1,0 +1,24 @@
+{
+  "algorithm": "full-width global unit-cost Levenshtein DP with rolling rows",
+  "exhaustive_pairs": 112,
+  "reference_sizes": [
+    14
+  ],
+  "thresholds": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "query_count": 8,
+  "emitted_match_rows": 91,
+  "elapsed_seconds_including_output": 0.0008035000000035097,
+  "pilot": {
+    "queries": 8,
+    "reference_count": 14,
+    "seconds": 0.0007352920000016638,
+    "estimated_total_seconds": 0.0007352920000016638
+  },
+  "reuse": "largest-reference distances reused for nested subsets and thresholds",
+  "timing_scope": "data preparation and oracle generation, not a search benchmark"
+}
