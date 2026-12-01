@@ -1,0 +1,50 @@
+{"query_id": "L13_motif000_Q0001", "events": []}
+{"query_id": "L13_motif000_Q0002", "events": [{"operation": "substitution", "position": 1, "from": "E", "to": "L"}]}
+{"query_id": "L13_motif000_Q0003", "events": [{"operation": "substitution", "position": 2, "from": "R", "to": "P"}, {"operation": "substitution", "position": 9, "from": "H", "to": "S"}]}
+{"query_id": "L13_motif000_Q0004", "events": [{"operation": "substitution", "position": 5, "from": "S", "to": "R"}, {"operation": "substitution", "position": 7, "from": "L", "to": "K"}, {"operation": "substitution", "position": 2, "from": "R", "to": "K"}]}
+{"query_id": "L13_motif000_Q0005", "events": [{"operation": "insertion", "position": 9, "from": "", "to": "F"}]}
+{"query_id": "L13_motif000_Q0006", "events": [{"operation": "insertion", "position": 10, "from": "", "to": "P"}, {"operation": "insertion", "position": 4, "from": "", "to": "V"}]}
+{"query_id": "L13_motif000_Q0007", "events": [{"operation": "insertion", "position": 2, "from": "", "to": "F"}, {"operation": "insertion", "position": 5, "from": "", "to": "G"}, {"operation": "insertion", "position": 3, "from": "", "to": "P"}]}
+{"query_id": "L13_motif000_Q0008", "events": [{"operation": "deletion", "position": 5, "from": "S", "to": ""}]}
+{"query_id": "L13_motif000_Q0009", "events": [{"operation": "deletion", "position": 4, "from": "Q", "to": ""}, {"operation": "deletion", "position": 2, "from": "R", "to": ""}]}
+{"query_id": "L13_motif000_Q0010", "events": [{"operation": "deletion", "position": 8, "from": "S", "to": ""}, {"operation": "deletion", "position": 8, "from": "H", "to": ""}, {"operation": "deletion", "position": 4, "from": "Q", "to": ""}]}
+{"query_id": "L13_motif000_Q0011", "events": []}
+{"query_id": "L13_motif000_Q0012", "events": [{"operation": "substitution", "position": 9, "from": "S", "to": "M"}]}
+{"query_id": "L13_motif000_Q0013", "events": [{"operation": "substitution", "position": 7, "from": "R", "to": "P"}, {"operation": "substitution", "position": 11, "from": "F", "to": "G"}]}
+{"query_id": "L13_motif000_Q0014", "events": [{"operation": "substitution", "position": 6, "from": "V", "to": "Q"}, {"operation": "substitution", "position": 1, "from": "T", "to": "G"}, {"operation": "substitution", "position": 10, "from": "S", "to": "G"}]}
+{"query_id": "L13_motif000_Q0015", "events": [{"operation": "insertion", "position": 4, "from": "", "to": "I"}]}
+{"query_id": "L13_motif000_Q0016", "events": [{"operation": "insertion", "position": 6, "from": "", "to": "K"}, {"operation": "insertion", "position": 5, "from": "", "to": "D"}]}
+{"query_id": "L13_motif000_Q0017", "events": [{"operation": "insertion", "position": 9, "from": "", "to": "A"}, {"operation": "insertion", "position": 5, "from": "", "to": "V"}, {"operation": "insertion", "position": 9, "from": "", "to": "A"}]}
+{"query_id": "L13_motif000_Q0018", "events": [{"operation": "deletion", "position": 7, "from": "R", "to": ""}]}
+{"query_id": "L13_motif000_Q0019", "events": [{"operation": "deletion", "position": 3, "from": "T", "to": ""}, {"operation": "deletion", "position": 9, "from": "S", "to": ""}]}
+{"query_id": "L13_motif000_Q0020", "events": [{"operation": "deletion", "position": 5, "from": "K", "to": ""}, {"operation": "deletion", "position": 7, "from": "S", "to": ""}, {"operation": "deletion", "position": 5, "from": "V", "to": ""}]}
+{"query_id": "L13_motif000_Q0021", "events": []}
+{"query_id": "L13_motif000_Q0022", "events": [{"operation": "substitution", "position": 11, "from": "T", "to": "H"}]}
+{"query_id": "L13_motif000_Q0023", "events": [{"operation": "substitution", "position": 5, "from": "I", "to": "D"}, {"operation": "substitution", "position": 2, "from": "F", "to": "Y"}]}
+{"query_id": "L13_motif000_Q0024", "events": [{"operation": "substitution", "position": 9, "from": "I", "to": "K"}, {"operation": "substitution", "position": 7, "from": "G", "to": "E"}, {"operation": "substitution", "position": 1, "from": "C", "to": "Q"}]}
+{"query_id": "L13_motif000_Q0025", "events": [{"operation": "insertion", "position": 2, "from": "", "to": "S"}]}
+{"query_id": "L13_motif000_Q0026", "events": [{"operation": "insertion", "position": 7, "from": "", "to": "T"}, {"operation": "insertion", "position": 6, "from": "", "to": "I"}]}
+{"query_id": "L13_motif000_Q0027", "events": [{"operation": "insertion", "position": 3, "from": "", "to": "S"}, {"operation": "insertion", "position": 4, "from": "", "to": "V"}, {"operation": "insertion", "position": 2, "from": "", "to": "T"}]}
+{"query_id": "L13_motif000_Q0028", "events": [{"operation": "deletion", "position": 3, "from": "V", "to": ""}]}
+{"query_id": "L13_motif000_Q0029", "events": [{"operation": "deletion", "position": 6, "from": "D", "to": ""}, {"operation": "deletion", "position": 4, "from": "R", "to": ""}]}
+{"query_id": "L13_motif000_Q0030", "events": [{"operation": "deletion", "position": 8, "from": "I", "to": ""}, {"operation": "deletion", "position": 1, "from": "C", "to": ""}, {"operation": "deletion", "position": 6, "from": "G", "to": ""}]}
+{"query_id": "L13_motif000_Q0031", "events": []}
+{"query_id": "L13_motif000_Q0032", "events": [{"operation": "substitution", "position": 6, "from": "H", "to": "L"}]}
+{"query_id": "L13_motif000_Q0033", "events": [{"operation": "substitution", "position": 9, "from": "S", "to": "Q"}, {"operation": "substitution", "position": 8, "from": "E", "to": "Q"}]}
+{"query_id": "L13_motif000_Q0034", "events": [{"operation": "substitution", "position": 7, "from": "P", "to": "N"}, {"operation": "substitution", "position": 5, "from": "S", "to": "A"}, {"operation": "substitution", "position": 3, "from": "M", "to": "H"}]}
+{"query_id": "L13_motif000_Q0035", "events": [{"operation": "insertion", "position": 6, "from": "", "to": "K"}]}
+{"query_id": "L13_motif000_Q0036", "events": [{"operation": "insertion", "position": 3, "from": "", "to": "D"}, {"operation": "insertion", "position": 1, "from": "", "to": "P"}]}
+{"query_id": "L13_motif000_Q0037", "events": [{"operation": "insertion", "position": 1, "from": "", "to": "D"}, {"operation": "insertion", "position": 4, "from": "", "to": "N"}, {"operation": "insertion", "position": 4, "from": "", "to": "T"}]}
+{"query_id": "L13_motif000_Q0038", "events": [{"operation": "deletion", "position": 6, "from": "H", "to": ""}]}
+{"query_id": "L13_motif000_Q0039", "events": [{"operation": "deletion", "position": 10, "from": "Y", "to": ""}, {"operation": "deletion", "position": 6, "from": "H", "to": ""}]}
+{"query_id": "L13_motif000_Q0040", "events": [{"operation": "deletion", "position": 11, "from": "E", "to": ""}, {"operation": "deletion", "position": 5, "from": "S", "to": ""}, {"operation": "deletion", "position": 8, "from": "S", "to": ""}]}
+{"query_id": "L13_motif000_Q0041", "events": []}
+{"query_id": "L13_motif000_Q0042", "events": [{"operation": "substitution", "position": 4, "from": "L", "to": "V"}]}
+{"query_id": "L13_motif000_Q0043", "events": [{"operation": "substitution", "position": 8, "from": "K", "to": "V"}, {"operation": "substitution", "position": 10, "from": "Y", "to": "Q"}]}
+{"query_id": "L13_motif000_Q0044", "events": [{"operation": "substitution", "position": 2, "from": "A", "to": "P"}, {"operation": "substitution", "position": 1, "from": "T", "to": "L"}, {"operation": "substitution", "position": 4, "from": "L", "to": "H"}]}
+{"query_id": "L13_motif000_Q0045", "events": [{"operation": "insertion", "position": 9, "from": "", "to": "S"}]}
+{"query_id": "L13_motif000_Q0046", "events": [{"operation": "insertion", "position": 10, "from": "", "to": "D"}, {"operation": "insertion", "position": 1, "from": "", "to": "G"}]}
+{"query_id": "L13_motif000_Q0047", "events": [{"operation": "insertion", "position": 8, "from": "", "to": "R"}, {"operation": "insertion", "position": 8, "from": "", "to": "D"}, {"operation": "insertion", "position": 3, "from": "", "to": "S"}]}
+{"query_id": "L13_motif000_Q0048", "events": [{"operation": "deletion", "position": 4, "from": "L", "to": ""}]}
+{"query_id": "L13_motif000_Q0049", "events": [{"operation": "deletion", "position": 8, "from": "K", "to": ""}, {"operation": "deletion", "position": 5, "from": "H", "to": ""}]}
+{"query_id": "L13_motif000_Q0050", "events": [{"operation": "deletion", "position": 11, "from": "F", "to": ""}, {"operation": "deletion", "position": 4, "from": "L", "to": ""}, {"operation": "deletion", "position": 5, "from": "Q", "to": ""}]}
