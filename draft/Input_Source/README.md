@@ -159,8 +159,7 @@ Check supplied truth files against the exact references and queries used.
 
 The ready-to-use current inputs include separately computed full-DP truth for d=0,1,2,3.
 The preparation script itself checks only source-query distances. It does not
-write full-library truth files. The old ZIP and old standalone L8/L12/L18 GQE
-queries under TCR_Search/data/legacy/ are legacy inputs with different queries and truth; do not mix versions.
+write full-library truth files. Use truth from the exact reference and query generation run.
 
 The current search application leaves annotations empty. The saved real-data
 annotations can be joined to matches by reference_id after retrieval.
