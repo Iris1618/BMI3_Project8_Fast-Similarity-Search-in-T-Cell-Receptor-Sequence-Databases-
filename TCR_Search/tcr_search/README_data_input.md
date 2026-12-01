@@ -55,8 +55,8 @@ Run this Python code from the TCR_Search directory:
 ```python
 from tcr_search.data_input import read_sequences
 
-references = read_sequences("data/examples/reference.tsv", "reference_id")
-queries = read_sequences("data/examples/queries.tsv", "query_id")
+references = read_sequences("data/synthetic/sequence_length_comparison/length14/reference.tsv", "reference_id")
+queries = read_sequences("data/synthetic/sequence_length_comparison/length14/queries.tsv", "query_id")
 ```
 
 For the two-row reference example above, the return value is:
