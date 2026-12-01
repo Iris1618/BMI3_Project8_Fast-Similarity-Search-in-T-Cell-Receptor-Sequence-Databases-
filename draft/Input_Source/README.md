@@ -56,6 +56,10 @@ The generation seed is 20262111 and the GQE query seed is 20261113.
 Lengths 13/14/17 are the nearest-rank P10/P50/P90 lengths of the 111,414 unique
 human TRB inputs. GQE occurs in 637 sequences (0.5717%). At size 1,000, the
 rounded baseline is six references (0.6%); 6% is artificial tenfold enrichment.
+The GQE-frequency experiment fixes length at 14 aa because it is the real-data
+median. Keep length, reference count, queries and search settings fixed when
+comparing the three GQE proportions. The length comparison uses the 0% control
+at all three lengths.
 Synthetic references have C/F ends and central GQE in positive sequences. Edits
 are amino-acid stress tests at interior positions, without inferred V/D/J junctions.
 
