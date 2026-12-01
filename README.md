@@ -1,27 +1,11 @@
-# BMI3_Project8_Fast-Similarity-Search-in-T-Cell-Receptor-Sequence-Databases-
-An indexed search algorithm that retrieves T-cell receptor  sequences within a specified edit distance of a query, while reducing the number of  full sequence comparisons.
+# TCR similarity search
 
-## Input preparation
+Search T-cell receptor CDR3 beta amino-acid sequences within a chosen edit distance.
 
-See [draft/Input_Source/README.md](draft/Input_Source/README.md) for VDJdb cleaning, configurable
-reference subsets, synthetic datasets, common GQE queries and English pseudocode.
+- [Run the search program and use the data](TCR_Search/README.md).
+- [Prepare new input data](draft/Input_Source/README.md).
 
-The current synthetic inputs use lengths **13, 14 and 17 aa** and GQE percentages
-**0%, 0.6% and 6%**. Start with [TCR_Search/data/synthetic/README.md](TCR_Search/data/synthetic/README.md).
-Inputs use the original TCR_Search/data/real and experiment-based synthetic folders.
-
-## Draft code
-
-The initial module implementations are archived in [draft/](draft/):
-
-```text
-draft/
-├── Verification/
-│   ├── verification.py
-│   └── verification_basic.py
-├── Exhaustive_Benchmark/
-├── Input_Source/
-└── Inverted_Index/
-```
-
-Source files are preserved as originally written.
+The data directory contains only the 17 input files: six real-data files,
+five files for the length-14 GQE experiment, and three reference/query pairs
+for comparing lengths 13, 14 and 17. GQE proportions are 0%, 0.6% and 6%.
+The original module implementations remain under draft/.
