@@ -18,11 +18,11 @@ TCR_Search/
 ├── data/
 │   ├── real/                # Real reference subsets, queries and annotations
 │   └── synthetic/
-│       ├── length12_gqe_frequency/
+│       ├── length14_gqe_frequency/
 │       └── sequence_length_comparison/
-│           ├── length8/
-│           ├── length12/
-│           └── length18/
+│           ├── length13/
+│           ├── length14/
+│           └── length17/
 ├── results/                 # Generated results
 └── README.md
 ```
@@ -62,13 +62,13 @@ python main.py benchmark `
 
 ### 2. GQE frequency
 
-1,000 length-12 references; 0%, 50% or 90% contain GQE. Shared queries select GQE as a seed.
+1,000 length-14 references; 0%, 0.6% or 6% contain GQE (0, 6 or 60 references). The same 10 length-14 probe queries select GQE as a seed with `d=2`, `k=3` and `spread`. In filenames, `0p6pct` means 0.6%.
 
 ```powershell
-$data = "data/synthetic/length12_gqe_frequency"
+$data = "data/synthetic/length14_gqe_frequency"
 python main.py benchmark `
   --vary gqe `
-  --reference "$data/reference_gqe_0pct.tsv" "$data/reference_gqe_50pct.tsv" "$data/reference_gqe_90pct.tsv" `
+  --reference "$data/reference_gqe_0pct.tsv" "$data/reference_gqe_0p6pct.tsv" "$data/reference_gqe_6pct.tsv" `
   --queries "$data/queries_gqe.tsv" `
   --d 2 --k 3 --repeats 5 `
   --output-dir results/gqe_frequency
@@ -76,14 +76,14 @@ python main.py benchmark `
 
 ### 3. Sequence length
 
-Lengths 8, 12 and 18; 1,000 references and 61 queries per group, with 0% GQE. Reference and query files are paired in order.
+Reference lengths 13, 14 and 17; 1,000 references and 61 queries per group, with 0% GQE. Queries include substitutions, insertions, deletions and short cases, so query lengths vary within each group. Reference and query files are paired in order.
 
 ```powershell
 $data = "data/synthetic/sequence_length_comparison"
 python main.py benchmark `
   --vary length `
-  --reference "$data/length8/reference.tsv" "$data/length12/reference.tsv" "$data/length18/reference.tsv" `
-  --queries "$data/length8/queries.tsv" "$data/length12/queries.tsv" "$data/length18/queries.tsv" `
+  --reference "$data/length13/reference.tsv" "$data/length14/reference.tsv" "$data/length17/reference.tsv" `
+  --queries "$data/length13/queries.tsv" "$data/length14/queries.tsv" "$data/length17/queries.tsv" `
   --d 2 --k 3 --repeats 5 `
   --output-dir results/sequence_length
 ```
@@ -91,7 +91,7 @@ python main.py benchmark `
 ### 4. Distance threshold
 
 ```powershell
-$data = "data/synthetic/sequence_length_comparison/length12"
+$data = "data/synthetic/sequence_length_comparison/length14"
 python main.py benchmark `
   --vary distance `
   --reference "$data/reference.tsv" --queries "$data/queries.tsv" `
@@ -102,7 +102,7 @@ python main.py benchmark `
 ### 5. Seed length
 
 ```powershell
-$data = "data/synthetic/sequence_length_comparison/length12"
+$data = "data/synthetic/sequence_length_comparison/length14"
 python main.py benchmark `
   --vary seed_length `
   --reference "$data/reference.tsv" --queries "$data/queries.tsv" `
@@ -112,10 +112,10 @@ python main.py benchmark `
 
 ### 6. Seed placement strategy
 
-Use the same length-12 synthetic reference database and 61 queries as the distance and seed-length experiments. Keep `d=2`, `k=3` and five repeats fixed; vary only seed placement.
+Use the same length-14 synthetic reference database and 61 queries as the distance and seed-length experiments. Keep `d=2`, `k=3` and five repeats fixed; vary only seed placement.
 
 ```powershell
-$data = "data/synthetic/sequence_length_comparison/length12"
+$data = "data/synthetic/sequence_length_comparison/length14"
 python main.py benchmark `
   --vary strategy `
   --reference "$data/reference.tsv" --queries "$data/queries.tsv" `
@@ -125,7 +125,7 @@ python main.py benchmark `
 
 This produces `spread.csv`, `prefix.csv`, their metadata files and `summary.csv`. Each strategy is checked against exhaustive search before timing. The strategy summary includes retrieval recall (empty if there are no true matches), correctness mismatch count, DP reduction fraction, average candidates, search time and memory.
 
-For a length-12 query, zero-based seed starts are `(0, 4, 9)` for `spread` and `(0, 3, 6)` for `prefix`. The query file also contains insertion/deletion and short-query cases, so query lengths vary. Both strategies use the same short-query fallback. At `d=0`, or when query length equals `k * (d + 1)`, their seed positions coincide.
+For a length-14 query at `d=2`, `k=3`, zero-based seed starts are `(0, 5, 11)` for `spread` and `(0, 3, 6)` for `prefix`. The query file also contains insertion/deletion and short-query cases, so query lengths vary. Both strategies use the same short-query fallback. At `d=0`, or when query length equals `k * (d + 1)`, their seed positions coincide.
 
 Compare candidate counts and search times within this shared dataset; both strategies must return identical match IDs and exact distances. Index construction is independent of seed placement. Other benchmark modes accept one fixed strategy; multiple strategies require `--vary strategy`.
 

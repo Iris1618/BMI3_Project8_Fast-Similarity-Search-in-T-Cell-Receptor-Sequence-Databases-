@@ -14,6 +14,7 @@ import gc
 import json
 import math
 import platform
+import re
 import statistics
 import time
 import tracemalloc
@@ -279,7 +280,13 @@ def summarize_benchmarks(input_dir, vary):
         if vary == "gqe":
             # This label is only relevant to the GQE frequency experiment.
             percentage = reference_name.removeprefix("reference_gqe_").removesuffix("pct")
-            summary_row["gqe_percentage"] = int(percentage) if percentage.isdigit() else None
+            if percentage.isdigit():
+                summary_row["gqe_percentage"] = int(percentage)
+            elif re.fullmatch(r"\d+p\d+", percentage):
+                # Filenames use p as a decimal point, e.g. 0p6pct means 0.6%.
+                summary_row["gqe_percentage"] = float(percentage.replace("p", "."))
+            else:
+                summary_row["gqe_percentage"] = None
 
         summary_row.update({
             "comparison": vary,
