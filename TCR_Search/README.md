@@ -27,8 +27,21 @@ data/
         └── length17/  # reference.tsv and queries.tsv
 ```
 
-real/ contains 111,414 deduplicated human TRB sequences, nested subsets and
-100 shared exact-copy queries. Every query occurs in all three subsets.
+real/ contains 111,414 deduplicated human TRB references, nested subsets and
+120 shared queries derived from 30 templates in the smallest subset. Each
+template occurs in all three subsets and produces one query of each type:
+
+| Query type | Count | Distance to its source |
+| --- | --- | --- |
+| Exact copy | 30 | 0 |
+| Substitution | 30 | 10 each at 1, 2 and 3 |
+| Insertion | 30 | 10 each at 1, 2 and 3 |
+| Deletion | 30 | 10 each at 1, 2 and 3 |
+
+The edited queries are controlled artificial changes to real sequences. Their
+source distances are checked by DP, and none exactly matches any reference in
+the full real database. source_distance is the distance to the source template;
+other references can be closer. Use exhaustive validation for the complete result.
 annotations.jsonl.gz retains the source annotation rows grouped by reference_id.
 The current search output leaves annotations empty; join them by reference_id
 after retrieval.
@@ -69,7 +82,7 @@ to six gives the **0.6%** baseline.
 The same motif alone does not make two complete sequences close in edit distance.
 This experiment tests how a shared short pattern affects candidate generation.
 
-The nested real-reference sizes of 1,000/5,000/10,000 and the 100 shared queries
+The nested real-reference sizes of 1,000/5,000/10,000 and the 120 shared queries
 are configurable starting workloads for testing scale. Using the same queries
 across subsets keeps the query workload fixed as the database grows.
 
