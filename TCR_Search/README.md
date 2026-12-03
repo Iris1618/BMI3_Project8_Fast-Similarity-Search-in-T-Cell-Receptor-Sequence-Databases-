@@ -6,6 +6,11 @@ Run the commands below from TCR_Search/.
 ## Data structure
 
 ```text
+data_preparation/
+├── prepare_real.py
+├── prepare_synthetic.py
+├── common.py
+└── README.md
 data/
 ├── real/
 │   ├── annotations.jsonl.gz
@@ -132,4 +137,4 @@ The data directory contains no saved truth or reports. Run main.py validate to
 compare indexed results with exhaustive search; run main.py benchmark to measure
 performance. Both accept the same --reference, --queries, --d and --k arguments.
 
-[Input generation and parameter basis](../draft/Input_Source/README.md).
+[Input generation and parameter basis](data_preparation/README.md).
