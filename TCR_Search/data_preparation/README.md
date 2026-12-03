@@ -3,6 +3,8 @@
 Run from TCR_Search/ with Python 3.10 or newer. The scripts use Python
 standard-library modules and the DP verifier in tcr_search/verification.py.
 
+[Data sources, cleaning rules and file descriptions](../data/README.md).
+
 - common.py checks sequences, assigns stable IDs and writes tables.
 - prepare_real.py cleans VDJdb, retains annotations and makes exact and edited queries.
 - prepare_synthetic.py writes the three length comparisons and one GQE experiment.
