@@ -16,7 +16,6 @@ data/
 │   └── reference_n10000.tsv
 └── synthetic/
     ├── length14_gqe_frequency/
-    │   ├── queries.tsv
     │   ├── queries_gqe.tsv
     │   ├── reference_gqe_0pct.tsv
     │   ├── reference_gqe_0p6pct.tsv
@@ -28,15 +27,19 @@ data/
 ```
 
 real/ contains 111,414 deduplicated human TRB references, nested subsets and
-120 shared queries derived from 30 templates in the smallest subset. Each
-template occurs in all three subsets and produces one query of each type:
+100 shared queries derived from 10 templates sampled from the smallest subset.
+Each template occurs in all three subsets and contributes ten queries.
 
 | Query type | Count | Distance to its source |
 | --- | --- | --- |
-| Exact copy | 30 | 0 |
+| Exact copy | 10 | 0 |
 | Substitution | 30 | 10 each at 1, 2 and 3 |
 | Insertion | 30 | 10 each at 1, 2 and 3 |
 | Deletion | 30 | 10 each at 1, 2 and 3 |
+
+Every template covers all ten conditions. Use the same query file for each
+seed length and for both `prefix` and `spread`, so the edited sequences and
+edit positions are identical across runs.
 
 The edited queries are controlled artificial changes to real sequences. Their
 source distances are checked by DP, and none exactly matches any reference in
@@ -51,7 +54,7 @@ Each synthetic reference has 1,000 sequences. Each ordinary queries.tsv has
 5 candidate-negative queries. The length-comparison references use 0% GQE.
 
 The GQE experiment fixes length 14. Its three references contain 0, 6 and 60
-GQE-positive sequences. queries.tsv is the shared ordinary workload;
+GQE-positive sequences. Ordinary queries remain in sequence_length_comparison/;
 queries_gqe.tsv is the targeted workload of ten GQE-containing queries.
 Each GQE query changes one residue outside GQE and has no exact reference match.
 Six templates are reused for the ten queries, so these are not ten independent
@@ -82,7 +85,7 @@ to six gives the **0.6%** baseline.
 The same motif alone does not make two complete sequences close in edit distance.
 This experiment tests how a shared short pattern affects candidate generation.
 
-The nested real-reference sizes of 1,000/5,000/10,000 and the 120 shared queries
+The nested real-reference sizes of 1,000/5,000/10,000 and the 100 shared queries
 are configurable starting workloads for testing scale. Using the same queries
 across subsets keeps the query workload fixed as the database grows.
 
