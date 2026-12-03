@@ -4,7 +4,7 @@ Run from the repository root with Python 3.10 or newer. Only Python standard-lib
 modules and the group's basic DP verifier are used.
 
 - common.py checks sequences, assigns stable IDs and writes tables.
-- prepare_real.py cleans VDJdb, groups identical CDR3 sequences and retains annotations.
+- prepare_real.py cleans VDJdb, retains annotations and makes exact and edited queries.
 - prepare_synthetic.py writes the three length comparisons and one GQE experiment.
 
 ## Real data
@@ -16,7 +16,7 @@ and use vdjdb.slim.txt.
 ```bash
 python3 -m draft.Input_Source.prepare_real \
   --input /path/to/vdjdb.slim.txt --out TCR_Search/data/real_new \
-  --sizes 1000 5000 10000 --queries 100 --seed 20261111
+  --sizes 1000 5000 10000 --queries 120 --max-edits 3 --seed 20261111
 ```
 
 Defaults select HomoSapiens and TRB. Missing or invalid CDR3 sequences are excluded;
@@ -26,9 +26,23 @@ have 120,575 valid human TRB rows and 111,414 unique sequences.
 
 The default output has six files: reference_all.tsv, reference_n1000.tsv,
 reference_n5000.tsv, reference_n10000.tsv, queries.tsv and annotations.jsonl.gz.
-A single shuffle creates nested reference subsets. The 100 queries are sampled
-from the smallest subset, so exact matches occur in every subset. --species and
---gene can change the selection.
+A single shuffle creates nested reference subsets. The default query set has
+120 rows: 30 exact copies, 30 substitutions, 30 insertions and 30 deletions.
+For each edited type, ten queries have source distance 1, ten have distance 2
+and ten have distance 3. Thirty source templates are sampled from the smallest
+subset, so every source occurs in every subset. Each source produces all four
+query types; edit distances cycle through 1, 2 and 3 across the templates.
+
+The references are observed VDJdb sequences; the edited queries are controlled
+artificial perturbations of those sequences. The script reuses edit_sequence
+from prepare_synthetic.py, including the group's DP source-distance check.
+Edited queries are distinct and have no exact match anywhere in reference_all.tsv.
+Their source_distance is not the minimum distance over the database: exhaustive
+search must determine every match and its distance.
+
+--queries sets the total count, and --max-edits sets the largest source distance.
+Use --max-edits 0 for exact-copy-only queries. Template selection uses seed+1;
+editing uses seed+2. --species and --gene change the real-data selection.
 
 ## Synthetic data
 
@@ -88,7 +102,11 @@ Keep fixed seeds and the same source file to reproduce sequences and IDs.
 READ VDJdb and SELECT the requested species and chain
 CLEAN CDR3 sequences and GROUP duplicates, retaining annotations
 SHUFFLE once and SAVE nested references
-SAMPLE queries from the smallest subset and SAVE them
+SAMPLE source templates from the smallest subset
+FOR each template
+    COPY it and CREATE substitution, insertion and deletion queries
+    CHECK source distances and REJECT edited queries matching any reference exactly
+SAVE the queries in the existing query table
 ```
 
 ```text

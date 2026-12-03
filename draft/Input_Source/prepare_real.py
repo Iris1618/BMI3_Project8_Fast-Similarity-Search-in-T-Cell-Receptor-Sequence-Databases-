@@ -1,4 +1,4 @@
-"""Prepare reference sequences, queries and annotations from VDJdb."""
+"""Prepare VDJdb references, annotations and controlled real-derived queries."""
 
 import argparse
 import gzip
@@ -9,6 +9,52 @@ import random
 from .common import (
     QUERY_FIELDS, REFERENCE_FIELDS, query_row, sequence_id, valid_sequence, write_tsv,
 )
+from .prepare_synthetic import edit_sequence
+
+
+def make_queries(sources, ids, args):
+    """Make exact and edited queries from sources in the smallest subset."""
+    operations = ["exact_copy"]
+    if args.max_edits > 0:
+        operations.extend(["substitution", "insertion", "deletion"])
+
+    # Reserve enough interior positions for the requested edits.
+    eligible = []
+    for source in sources:
+        if len(source) >= args.max_edits + 2:
+            eligible.append(source)
+    source_count = (args.queries + len(operations) - 1) // len(operations)
+    if source_count > len(eligible):
+        raise ValueError("Not enough source templates; reduce queries or max-edits")
+    source_rng = random.Random(args.seed + 1)
+    selected = source_rng.sample(eligible, source_count)
+    edit_rng = random.Random(args.seed + 2)
+
+    queries = []
+    seen = set()
+    for number, source in enumerate(selected):
+        for operation in operations:
+            count = 0
+            if operation != "exact_copy":
+                # Cycle distances 1, 2, 3 across source templates.
+                count = number % args.max_edits + 1
+            for attempt in range(100):
+                # Reuse the synthetic editor, including its DP distance check.
+                sequence, events, distance = edit_sequence(source, operation, count, edit_rng)
+                if sequence in seen:
+                    continue
+                if count > 0 and sequence in ids:
+                    continue  # An edited query must not exactly match another reference.
+                break
+            else:
+                raise ValueError("Could not make a distinct query without an exact reference match")
+            seen.add(sequence)
+            row = query_row(f"REAL_Q{len(queries) + 1:04d}", sequence, operation,
+                            source_id=ids[source], source=source,
+                            edits=len(events), distance=distance)
+            queries.append(row)
+            if len(queries) == args.queries:
+                return queries
 
 
 def prepare(args, output):
@@ -78,7 +124,7 @@ def prepare(args, output):
         for sequence in sequences:
             row = {"reference_id": ids[sequence], "records": records[sequence]}
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-    # SHUFFLE once -> TAKE nested subsets -> SAMPLE queries from the smallest.
+    # SHUFFLE once -> TAKE nested subsets -> EDIT templates from the smallest.
     reference_rng = random.Random(args.seed)
     reference_rng.shuffle(sequences)
     for size in args.sizes:
@@ -87,13 +133,7 @@ def prepare(args, output):
             subset_rows.append({"reference_id": ids[sequence], "sequence": sequence})
         write_tsv(output / f"reference_n{size}.tsv", REFERENCE_FIELDS, subset_rows)
 
-    query_rng = random.Random(args.seed + 1)
-    selected = query_rng.sample(sequences[:min(args.sizes)], args.queries)
-    query_rows = []
-    for number, sequence in enumerate(selected, start=1):
-        row = query_row(f"REAL_Q{number:04d}", sequence, "exact_copy",
-                        source_id=ids[sequence], source=sequence, edits=0, distance=0)
-        query_rows.append(row)
+    query_rows = make_queries(sequences[:min(args.sizes)], ids, args)
     write_tsv(output / "queries.tsv", QUERY_FIELDS, query_rows)
 
     print(f"Kept {counts['valid_rows']} records and {len(records)} unique sequences")
@@ -105,14 +145,16 @@ def main():
     parser.add_argument("--input", type=Path, required=True, help="Path to vdjdb.slim.txt")
     parser.add_argument("--out", type=Path, required=True, help="New output directory")
     parser.add_argument("--sizes", nargs="+", type=int, default=[1000, 5000, 10000])
-    parser.add_argument("--queries", type=int, default=100)
+    parser.add_argument("--queries", type=int, default=120)
+    parser.add_argument("--max-edits", type=int, default=3,
+                        help="Largest source-query distance; use 0 for exact copies only")
     parser.add_argument("--seed", type=int, default=20261111)
     parser.add_argument("--species", default="HomoSapiens")
     parser.add_argument("--gene", default="TRB")
     args = parser.parse_args()
     args.sizes = sorted(set(args.sizes))
-    if min(args.sizes) < 1 or not 1 <= args.queries <= min(args.sizes):
-        parser.error("Sizes must be positive and queries must fit in the smallest subset")
+    if min(args.sizes) < 1 or args.queries < 1 or args.max_edits < 0:
+        parser.error("Sizes and queries must be positive, and max-edits must be nonnegative")
     if args.out.exists() or args.out.is_symlink():
         parser.error("Output directory exists. Choose a new --out directory")
     try:
