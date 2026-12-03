@@ -52,7 +52,7 @@ editing uses seed+2. --species and --gene change the real-data selection.
 python3 -m draft.Input_Source.prepare_synthetic \
   --out TCR_Search/data/synthetic_new \
   --size 1000 --lengths 13 14 17 --gqe-length 14 \
-  --motif-percentages 0 0.6 6 --anchors 5 --max-edits 3 --probe-count 10
+  --motif-percentages 0 0.6 6 --anchors 5 --max-edits 3 --probe-count 30
 ```
 
 The default output has ten files:
@@ -80,9 +80,10 @@ at all three lengths.
 Synthetic references have C/F ends and central GQE in positive sequences. Edits
 are amino-acid stress tests at interior positions, without inferred V/D/J junctions.
 
-The ten GQE queries change one residue outside GQE and have no exact match in
-any of the three references. They reuse six positive templates and are not ten
-independent biological samples. source_distance refers only to the source template.
+The three libraries share one file of 30 distinct 14-residue queries. Each of
+the six GQE templates contributes five variants with one substitution outside
+GQE. None exactly matches any of the three references. The source_distance
+column gives the distance to the template.
 
 ## Use the inputs
 

@@ -209,7 +209,7 @@ def main():
     parser.add_argument("--motif-percentages", nargs="+", type=float, default=[0.0, 0.6, 6.0])
     parser.add_argument("--anchors", type=int, default=5)
     parser.add_argument("--max-edits", type=int, default=3)
-    parser.add_argument("--probe-count", type=int, default=10)
+    parser.add_argument("--probe-count", type=int, default=30)
     parser.add_argument("--seed", type=int, default=20262111)
     parser.add_argument("--probe-seed", type=int, default=20261113)
     args = parser.parse_args()
