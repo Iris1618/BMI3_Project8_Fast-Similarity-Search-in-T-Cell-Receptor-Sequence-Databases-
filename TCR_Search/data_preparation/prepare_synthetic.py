@@ -1,4 +1,4 @@
-"""Generate synthetic references, edited queries and common GQE queries."""
+"""Prepare synthetic data for the length, GQE and multi-hit experiments."""
 
 import argparse
 from pathlib import Path
@@ -164,6 +164,21 @@ def save_references(path, sequences):
     return references
 
 
+def write_similar_sequences(directory, seed):
+    rng = random.Random(seed)
+    template = make_pool(14, 1, MOTIF, False, rng)[0]
+    sequences = [template]
+    # Change a different interior position in each of the ten neighbors.
+    for position in rng.sample(range(1, len(template) - 1), 10):
+        replacement = rng.choice(AMINO_ACIDS.replace(template[position], ""))
+        sequences.append(template[:position] + replacement + template[position + 1:])
+
+    references = save_references(directory / "reference.tsv", sequences)
+    query = query_row("SIM_Q0001", template, "exact_copy",
+                      source_id=references[template], source=template, edits=0, distance=0)
+    write_tsv(directory / "queries.tsv", QUERY_FIELDS, [query])
+
+
 def prepare(args, output):
     # SAVE one 0% control per length and one GQE-frequency experiment.
     for length in args.lengths:
@@ -200,7 +215,8 @@ def prepare(args, output):
         existing = set(absent)
         existing.update(present[:max(motif_counts)])
         make_probes(output, length, present[:shared_count], existing, args)
-    print("Created length-comparison inputs and one GQE-frequency experiment")
+    write_similar_sequences(output / "similar_sequences", args.seed)
+    print("Created length-comparison, GQE-frequency and multi-hit inputs")
 
 
 def main():
