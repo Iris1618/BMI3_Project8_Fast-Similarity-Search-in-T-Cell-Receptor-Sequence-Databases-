@@ -41,6 +41,10 @@ def verify(query: str, reference: str, max_distance: int) -> int | None:
             match_or_substitution = previous_row[j - 1] + cost
             current_row[j] = min(deletion, insertion, match_or_substitution)
 
+        # Stop when every path in the active band already exceeds the threshold.
+        if min(current_row[first_column:last_column + 1]) > max_distance:
+            return None
+
         previous_row, current_row = current_row, previous_row
 
     distance = previous_row[-1]
