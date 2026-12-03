@@ -1,0 +1,327 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCR benchmark report</title><style>
+body{font-family:Arial,sans-serif;max-width:1200px;margin:32px auto;padding:0 20px;color:#243447}
+h1,h2{color:#164e63}section{margin:36px 0}img{width:100%;height:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;text-align:left;border-bottom:1px solid #dbe3e8}
+th{background:#eef5f6}a{color:#087f8c}.table{overflow-x:auto}
+</style></head><body><h1>TCR benchmark report</h1>
+<p>Figures and tables from saved benchmark results. No searches are rerun.</p>
+<p>Speedup compares median query times and excludes index construction. 
+Timing dots show repeated batch averages, not individual query times. 
+Memory shows incremental Python allocations after loading inputs; indexed memory includes the index.</p>
+<p>6 experiments; 18 benchmark conditions.</p>
+<section><h2>1. Database size</h2>
+<p><a href="../real_size/summary.csv">Source summary CSV</a> | <a href="figures/real_size.png">PNG</a> | <a href="figures/real_size.svg">SVG</a></p>
+<img src="figures/real_size.png" alt="1. Database size">
+<div class="table"><table><thead><tr>
+<th>Condition</th>
+<th>References</th>
+<th>Queries</th>
+<th>d</th>
+<th>k</th>
+<th>Strategy</th>
+<th>Repeats</th>
+<th>Fallback</th>
+<th>Mismatches</th>
+<th>Index build (ms)</th>
+</tr></thead><tbody>
+<tr>
+<td>1000</td>
+<td>1000</td>
+<td>100</td>
+<td>1</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>3.203</td>
+</tr>
+<tr>
+<td>5000</td>
+<td>5000</td>
+<td>100</td>
+<td>1</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>17.773</td>
+</tr>
+<tr>
+<td>10000</td>
+<td>10000</td>
+<td>100</td>
+<td>1</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>64.585</td>
+</tr>
+</tbody></table></div></section>
+<section><h2>2. Sequence length</h2>
+<p><a href="../sequence_length/summary.csv">Source summary CSV</a> | <a href="figures/sequence_length.png">PNG</a> | <a href="figures/sequence_length.svg">SVG</a></p>
+<img src="figures/sequence_length.png" alt="2. Sequence length">
+<div class="table"><table><thead><tr>
+<th>Condition</th>
+<th>References</th>
+<th>Queries</th>
+<th>d</th>
+<th>k</th>
+<th>Strategy</th>
+<th>Repeats</th>
+<th>Fallback</th>
+<th>Mismatches</th>
+<th>Index build (ms)</th>
+</tr></thead><tbody>
+<tr>
+<td>13</td>
+<td>1000</td>
+<td>61</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>2.981</td>
+</tr>
+<tr>
+<td>14</td>
+<td>1000</td>
+<td>61</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>3.013</td>
+</tr>
+<tr>
+<td>17</td>
+<td>1000</td>
+<td>61</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>3.565</td>
+</tr>
+</tbody></table></div></section>
+<section><h2>3. GQE frequency</h2>
+<p><a href="../gqe_frequency/summary.csv">Source summary CSV</a> | <a href="figures/gqe_frequency.png">PNG</a> | <a href="figures/gqe_frequency.svg">SVG</a></p>
+<img src="figures/gqe_frequency.png" alt="3. GQE frequency">
+<div class="table"><table><thead><tr>
+<th>Condition</th>
+<th>References</th>
+<th>Queries</th>
+<th>d</th>
+<th>k</th>
+<th>Strategy</th>
+<th>Repeats</th>
+<th>Fallback</th>
+<th>Mismatches</th>
+<th>Index build (ms)</th>
+</tr></thead><tbody>
+<tr>
+<td>0</td>
+<td>1000</td>
+<td>10</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>6.780</td>
+</tr>
+<tr>
+<td>0.6</td>
+<td>1000</td>
+<td>10</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>3.166</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1000</td>
+<td>10</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>4.157</td>
+</tr>
+</tbody></table></div></section>
+<section><h2>4. Distance threshold</h2>
+<p><a href="../distance_threshold/summary.csv">Source summary CSV</a> | <a href="figures/distance_threshold.png">PNG</a> | <a href="figures/distance_threshold.svg">SVG</a></p>
+<img src="figures/distance_threshold.png" alt="4. Distance threshold">
+<div class="table"><table><thead><tr>
+<th>Condition</th>
+<th>References</th>
+<th>Queries</th>
+<th>d</th>
+<th>k</th>
+<th>Strategy</th>
+<th>Repeats</th>
+<th>Fallback</th>
+<th>Mismatches</th>
+<th>Index build (ms)</th>
+</tr></thead><tbody>
+<tr>
+<td>0</td>
+<td>1000</td>
+<td>61</td>
+<td>0</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>4</td>
+<td>0</td>
+<td>5.339</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1000</td>
+<td>61</td>
+<td>1</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>4.281</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1000</td>
+<td>61</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>4.682</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1000</td>
+<td>61</td>
+<td>3</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>11</td>
+<td>0</td>
+<td>3.203</td>
+</tr>
+</tbody></table></div></section>
+<section><h2>5. Seed length</h2>
+<p><a href="../seed_length/summary.csv">Source summary CSV</a> | <a href="figures/seed_length.png">PNG</a> | <a href="figures/seed_length.svg">SVG</a></p>
+<img src="figures/seed_length.png" alt="5. Seed length">
+<div class="table"><table><thead><tr>
+<th>Condition</th>
+<th>References</th>
+<th>Queries</th>
+<th>d</th>
+<th>k</th>
+<th>Strategy</th>
+<th>Repeats</th>
+<th>Fallback</th>
+<th>Mismatches</th>
+<th>Index build (ms)</th>
+</tr></thead><tbody>
+<tr>
+<td>2</td>
+<td>1000</td>
+<td>61</td>
+<td>2</td>
+<td>2</td>
+<td>spread</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>2.723</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1000</td>
+<td>61</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>3.842</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1000</td>
+<td>61</td>
+<td>2</td>
+<td>4</td>
+<td>spread</td>
+<td>5</td>
+<td>11</td>
+<td>0</td>
+<td>3.859</td>
+</tr>
+</tbody></table></div></section>
+<section><h2>6. Seed placement strategy</h2>
+<p><a href="../seed_strategy/summary.csv">Source summary CSV</a> | <a href="figures/seed_strategy.png">PNG</a> | <a href="figures/seed_strategy.svg">SVG</a></p>
+<img src="figures/seed_strategy.png" alt="6. Seed placement strategy">
+<div class="table"><table><thead><tr>
+<th>Condition</th>
+<th>References</th>
+<th>Queries</th>
+<th>d</th>
+<th>k</th>
+<th>Strategy</th>
+<th>Repeats</th>
+<th>Fallback</th>
+<th>Mismatches</th>
+<th>Index build (ms)</th>
+</tr></thead><tbody>
+<tr>
+<td>prefix</td>
+<td>1000</td>
+<td>61</td>
+<td>2</td>
+<td>3</td>
+<td>prefix</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>12.386</td>
+</tr>
+<tr>
+<td>spread</td>
+<td>1000</td>
+<td>61</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>6</td>
+<td>0</td>
+<td>5.261</td>
+</tr>
+</tbody></table></div></section>
+</body></html>

@@ -1,0 +1,4 @@
+﻿reference,gqe_percentage,comparison,reference_count,query_count,average_reference_length,average_query_length,d,k,fallback_count,exhaustive_median_ms_per_query,indexed_median_ms_per_query,search_speedup,average_candidates_per_query,index_build_median_ms,exhaustive_incremental_peak_python_mib,indexed_incremental_peak_python_mib,memory_ratio
+reference_gqe_0pct,0,gqe,1000,10,14,14,2,3,0,8.181380003225058,0.06630000425502658,123.3993888108202,7.2,6.780099938623607,0.00089263916015625,1.8836326599121094,2110.1837606837607
+reference_gqe_0p6pct,0.6,gqe,1000,10,14,14,2,3,0,4.10169999813661,0.06603000219911337,62.118731811759446,13.2,3.165900008752942,0.001007080078125,1.885223388671875,1871.969696969697
+reference_gqe_6pct,6,gqe,1000,10,14,14,2,3,0,3.9530300069600344,0.2683000057004392,14.733618796019142,66.9,4.15729999076575,0.001007080078125,1.8870162963867188,1873.75
