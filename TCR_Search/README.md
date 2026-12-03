@@ -55,10 +55,9 @@ Each synthetic reference has 1,000 sequences. Each ordinary queries.tsv has
 
 The GQE experiment fixes length 14. Its three references contain 0, 6 and 60
 GQE-positive sequences. Ordinary queries remain in sequence_length_comparison/;
-queries_gqe.tsv is the targeted workload of ten GQE-containing queries.
-Each GQE query changes one residue outside GQE and has no exact reference match.
-Six templates are reused for the ten queries, so these are not ten independent
-biological samples.
+All three libraries use the same queries_gqe.tsv. Its 30 distinct queries are
+each 14 residues long and contain GQE. Each of six templates contributes five
+queries, each with one substitution outside GQE and no exact reference match.
 
 ## Why these settings?
 
