@@ -16,7 +16,7 @@ and use vdjdb.slim.txt.
 ```bash
 python3 -m draft.Input_Source.prepare_real \
   --input /path/to/vdjdb.slim.txt --out TCR_Search/data/real_new \
-  --sizes 1000 5000 10000 --queries 120 --max-edits 3 --seed 20261111
+  --sizes 1000 5000 10000 --queries 100 --max-edits 3 --seed 20261111
 ```
 
 Defaults select HomoSapiens and TRB. Missing or invalid CDR3 sequences are excluded;
@@ -26,12 +26,12 @@ have 120,575 valid human TRB rows and 111,414 unique sequences.
 
 The default output has six files: reference_all.tsv, reference_n1000.tsv,
 reference_n5000.tsv, reference_n10000.tsv, queries.tsv and annotations.jsonl.gz.
-A single shuffle creates nested reference subsets. The default query set has
-120 rows: 30 exact copies, 30 substitutions, 30 insertions and 30 deletions.
-For each edited type, ten queries have source distance 1, ten have distance 2
-and ten have distance 3. Thirty source templates are sampled from the smallest
-subset, so every source occurs in every subset. Each source produces all four
-query types; edit distances cycle through 1, 2 and 3 across the templates.
+A single shuffle creates nested reference subsets. We sample 10 templates
+from the smallest subset so all three subsets contain every template.
+Each template supplies one exact copy and nine edited queries, one for each
+combination of edit type (substitution, insertion, deletion) and source
+distance (1, 2, 3). This gives 100 queries from 10 source sequences.
+All seed settings use the same file, enabling comparisons on identical queries.
 
 The references are observed VDJdb sequences; the edited queries are controlled
 artificial perturbations of those sequences. The script reuses edit_sequence
@@ -41,6 +41,8 @@ Their source_distance is not the minimum distance over the database: exhaustive
 search must determine every match and its distance.
 
 --queries sets the total count, and --max-edits sets the largest source distance.
+For complete sets of templates, choose a query count divisible by
+`1 + 3 * max_edits`. Other totals stop partway through the final template.
 Use --max-edits 0 for exact-copy-only queries. Template selection uses seed+1;
 editing uses seed+2. --species and --gene change the real-data selection.
 
@@ -53,12 +55,13 @@ python3 -m draft.Input_Source.prepare_synthetic \
   --motif-percentages 0 0.6 6 --anchors 5 --max-edits 3 --probe-count 10
 ```
 
-The default output has eleven files:
+The default output has ten files:
 
 - sequence_length_comparison/length13, length14 and length17 each contain
   reference.tsv and queries.tsv, using the 0% GQE control.
 - length14_gqe_frequency contains reference_gqe_0pct.tsv, reference_gqe_0p6pct.tsv,
-  reference_gqe_6pct.tsv, shared ordinary queries.tsv and shared queries_gqe.tsv.
+  reference_gqe_6pct.tsv and shared queries_gqe.tsv. Ordinary queries stay in
+  sequence_length_comparison/.
 
 Only the chosen --gqe-length receives a frequency experiment. If omitted, it is
 the middle of the requested lengths. Each reference has 1,000 unique sequences.
@@ -79,8 +82,7 @@ are amino-acid stress tests at interior positions, without inferred V/D/J juncti
 
 The ten GQE queries change one residue outside GQE and have no exact match in
 any of the three references. They reuse six positive templates and are not ten
-independent biological samples. The ordinary query sequences and IDs are shared
-across the three GQE references. source_distance refers only to the source template.
+independent biological samples. source_distance refers only to the source template.
 
 ## Use the inputs
 
@@ -104,8 +106,11 @@ CLEAN CDR3 sequences and GROUP duplicates, retaining annotations
 SHUFFLE once and SAVE nested references
 SAMPLE source templates from the smallest subset
 FOR each template
-    COPY it and CREATE substitution, insertion and deletion queries
-    CHECK source distances and REJECT edited queries matching any reference exactly
+    COPY it once
+    FOR each edit type and each distance from 1 to max_edits
+        CREATE a distinct query and CHECK its distance to the template
+        RETRY if the edited query exactly matches any reference
+    STOP when the requested query count is reached
 SAVE the queries in the existing query table
 ```
 
@@ -114,7 +119,7 @@ FOR each length
     GENERATE a no-GQE reference and edited ordinary queries
     IF this is the selected GQE experiment length
         MIX references at each requested GQE proportion
-        SAVE shared ordinary queries and edited GQE queries
+        SAVE shared edited GQE queries
 ```
 
 AI assistance was used to draft and simplify these scripts and documentation.

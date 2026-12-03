@@ -14,9 +14,11 @@ from .prepare_synthetic import edit_sequence
 
 def make_queries(sources, ids, args):
     """Make exact and edited queries from sources in the smallest subset."""
-    operations = ["exact_copy"]
-    if args.max_edits > 0:
-        operations.extend(["substitution", "insertion", "deletion"])
+    # Give each template one copy and one query per edit type and distance.
+    operations = [("exact_copy", 0)]
+    for operation in ("substitution", "insertion", "deletion"):
+        for count in range(1, args.max_edits + 1):
+            operations.append((operation, count))
 
     # Reserve enough interior positions for the requested edits.
     eligible = []
@@ -32,12 +34,8 @@ def make_queries(sources, ids, args):
 
     queries = []
     seen = set()
-    for number, source in enumerate(selected):
-        for operation in operations:
-            count = 0
-            if operation != "exact_copy":
-                # Cycle distances 1, 2, 3 across source templates.
-                count = number % args.max_edits + 1
+    for source in selected:
+        for operation, count in operations:
             for attempt in range(100):
                 # Reuse the synthetic editor, including its DP distance check.
                 sequence, events, distance = edit_sequence(source, operation, count, edit_rng)
@@ -145,7 +143,7 @@ def main():
     parser.add_argument("--input", type=Path, required=True, help="Path to vdjdb.slim.txt")
     parser.add_argument("--out", type=Path, required=True, help="New output directory")
     parser.add_argument("--sizes", nargs="+", type=int, default=[1000, 5000, 10000])
-    parser.add_argument("--queries", type=int, default=120)
+    parser.add_argument("--queries", type=int, default=100)
     parser.add_argument("--max-edits", type=int, default=3,
                         help="Largest source-query distance; use 0 for exact copies only")
     parser.add_argument("--seed", type=int, default=20261111)

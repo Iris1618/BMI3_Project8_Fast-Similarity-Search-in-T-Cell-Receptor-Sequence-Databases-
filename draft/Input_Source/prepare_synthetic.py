@@ -3,7 +3,6 @@
 import argparse
 from pathlib import Path
 import random
-import shutil
 
 from draft.Verification.verification_basic import verification_basic
 from .common import (
@@ -188,7 +187,6 @@ def prepare(args, output):
             shuffle_rng.shuffle(sequences)
             label = f"{percentage:g}".replace(".", "p")
             save_references(directory / f"reference_gqe_{label}pct.tsv", sequences)
-        shutil.copyfile(comparison / "queries.tsv", directory / "queries.tsv")
 
         positive_counts = []
         for count in motif_counts:
