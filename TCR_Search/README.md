@@ -2,7 +2,7 @@
 
 Search TCR sequences using an inverted index and edit-distance verification.
 
-Python 3.10+, standard library only. Run commands in PowerShell from `TCR_Search/`.
+Python 3.10+. Search and benchmark use the standard library; report generation also uses Matplotlib. Run commands in PowerShell from `TCR_Search/`.
 
 ## Project structure
 
@@ -14,7 +14,8 @@ TCR_Search/
 │   ├── inverted_index.py    # Build the index and select candidates
 │   ├── verification.py      # Verify edit distances
 │   ├── exhaustive_search.py # Exhaustive search
-│   └── benchmark.py         # Measure performance and generate summaries
+│   ├── benchmark.py         # Measure performance and generate summaries
+│   └── report_generation.py # Draw figures and generate an HTML report
 ├── data/
 │   ├── real/                # Real reference subsets, queries and annotations
 │   └── synthetic/
@@ -60,21 +61,7 @@ python main.py benchmark `
   --output-dir results/real_size
 ```
 
-### 2. GQE frequency
-
-1,000 length-14 references; 0%, 0.6% or 6% contain GQE (0, 6 or 60 references). The same 10 length-14 probe queries select GQE as a seed with `d=2`, `k=3` and `spread`. In filenames, `0p6pct` means 0.6%.
-
-```powershell
-$data = "data/synthetic/length14_gqe_frequency"
-python main.py benchmark `
-  --vary gqe `
-  --reference "$data/reference_gqe_0pct.tsv" "$data/reference_gqe_0p6pct.tsv" "$data/reference_gqe_6pct.tsv" `
-  --queries "$data/queries_gqe.tsv" `
-  --d 2 --k 3 --repeats 5 `
-  --output-dir results/gqe_frequency
-```
-
-### 3. Sequence length
+### 2. Sequence length
 
 Reference lengths 13, 14 and 17; 1,000 references and 61 queries per group, with 0% GQE. Queries include substitutions, insertions, deletions and short cases, so query lengths vary within each group. Reference and query files are paired in order.
 
@@ -86,6 +73,20 @@ python main.py benchmark `
   --queries "$data/length13/queries.tsv" "$data/length14/queries.tsv" "$data/length17/queries.tsv" `
   --d 2 --k 3 --repeats 5 `
   --output-dir results/sequence_length
+```
+
+### 3. GQE frequency
+
+1,000 length-14 references; 0%, 0.6% or 6% contain GQE (0, 6 or 60 references). The same 10 length-14 probe queries select GQE as a seed with `d=2`, `k=3` and `spread`. In filenames, `0p6pct` means 0.6%.
+
+```powershell
+$data = "data/synthetic/length14_gqe_frequency"
+python main.py benchmark `
+  --vary gqe `
+  --reference "$data/reference_gqe_0pct.tsv" "$data/reference_gqe_0p6pct.tsv" "$data/reference_gqe_6pct.tsv" `
+  --queries "$data/queries_gqe.tsv" `
+  --d 2 --k 3 --repeats 5 `
+  --output-dir results/gqe_frequency
 ```
 
 ### 4. Distance threshold
@@ -139,3 +140,13 @@ Each batch produces a CSV and `.metadata.json` per condition, plus an automatic 
 Speedup excludes index construction. Memory is incremental Python allocations, including index construction for indexed search.
 
 Queries shorter than `k * (d + 1)` fall back to checking all length-eligible references.
+
+## Generate report
+
+Generate figures and an HTML report from the saved benchmark results.
+
+```powershell
+python main.py report --input-dir results --output-dir results/report
+```
+
+Open `results/report/index.html` in a browser. PNG and SVG figures are saved in `results/report/figures/`. Use a new or empty output directory.

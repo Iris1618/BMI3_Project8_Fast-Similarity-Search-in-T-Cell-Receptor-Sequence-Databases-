@@ -50,6 +50,10 @@ def build_parser():
     summary.add_argument("--output", type=Path, required=True, help="new summary CSV; existing files are not overwritten")
     summary.add_argument("--vary", choices=COMPARISONS, default="gqe")
 
+    report = commands.add_parser("report", help="draw figures and generate an HTML report from saved benchmarks")
+    report.add_argument("--input-dir", type=Path, required=True, help="results directory, or one experiment directory")
+    report.add_argument("--output-dir", type=Path, required=True, help="new or empty directory for the report and figures")
+
     # These commands share the input and distance arguments.
     for name in ("search", "validate", "benchmark", "memory"):
         command = commands.add_parser(name)
@@ -223,6 +227,11 @@ def main(argv=None):
         return 0
     args = parser.parse_args(argv)
     try:
+        if args.command == "report":
+            from tcr_search.report_generation import generate_report
+            output = generate_report(args.input_dir, args.output_dir)
+            print(f"Report: {output}")
+            return 0
         if args.command == "summarize":
             rows = summarize_benchmarks(args.input_dir, args.vary)
             prepare_outputs([args.output])
