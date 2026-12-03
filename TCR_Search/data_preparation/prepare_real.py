@@ -9,16 +9,12 @@ import random
 from .common import (
     QUERY_FIELDS, REFERENCE_FIELDS, query_row, sequence_id, valid_sequence, write_tsv,
 )
-from .prepare_synthetic import edit_sequence
+from .prepare_synthetic import edit_sequence, query_types
 
 
 def make_queries(sources, ids, args):
     """Make exact and edited queries from sources in the smallest subset."""
-    # Give each template one copy and one query per edit type and distance.
-    operations = [("exact_copy", 0)]
-    for operation in ("substitution", "insertion", "deletion"):
-        for count in range(1, args.max_edits + 1):
-            operations.append((operation, count))
+    operations = query_types(args.max_edits)
 
     # Reserve enough interior positions for the requested edits.
     eligible = []
@@ -37,8 +33,7 @@ def make_queries(sources, ids, args):
     for source in selected:
         for operation, count in operations:
             for attempt in range(100):
-                # Reuse the synthetic editor, including its DP distance check.
-                sequence, events, distance = edit_sequence(source, operation, count, edit_rng)
+                sequence, distance = edit_sequence(source, operation, count, edit_rng)
                 if sequence in seen:
                     continue
                 if count > 0 and sequence in ids:
@@ -49,20 +44,15 @@ def make_queries(sources, ids, args):
             seen.add(sequence)
             row = query_row(f"REAL_Q{len(queries) + 1:04d}", sequence, operation,
                             source_id=ids[source], source=source,
-                            edits=len(events), distance=distance)
+                            edits=count, distance=distance)
             queries.append(row)
             if len(queries) == args.queries:
                 return queries
 
 
 def prepare(args, output):
-    # READ records -> SELECT species and chain -> CLEAN CDR3 -> GROUP duplicates.
     records = {}
-    counts = {
-        "raw_rows": 0, "target_rows": 0, "valid_rows": 0,
-        "missing_cdr3": 0, "invalid_amino_acid": 0,
-        "normalised_rows": 0, "excluded_species_or_chain": 0,
-    }
+    valid_rows = 0
     with args.input.open(encoding="utf-8-sig", newline="") as source:
         columns = source.readline().rstrip("\r\n").split("\t")
         if len(set(columns)) != len(columns):
@@ -76,32 +66,20 @@ def prepare(args, output):
             values = line.rstrip("\r\n").split("\t")
             if len(values) != len(columns):
                 raise ValueError(f"Malformed TSV row at line {line_number}")
-            row = {}
-            for i in range(len(columns)):
-                row[columns[i]] = values[i]
-            counts["raw_rows"] += 1
+            row = dict(zip(columns, values))
 
             if row["species"] != args.species or row["gene"] != args.gene:
-                counts["excluded_species_or_chain"] += 1
                 continue
-            counts["target_rows"] += 1
             sequence = row["cdr3"].strip().upper()
             if not valid_sequence(sequence):
-                if sequence == "":
-                    reason = "missing_cdr3"
-                else:
-                    reason = "invalid_amino_acid"
-                counts[reason] += 1
                 continue
 
-            counts["valid_rows"] += 1
-            if sequence != row["cdr3"]:
-                counts["normalised_rows"] += 1
+            valid_rows += 1
+            # One reference sequence can have several annotation records.
             if sequence not in records:
                 records[sequence] = []
             records[sequence].append({"source_line": line_number, "fields": row})
 
-    # ASSIGN IDs -> SAVE unique references and every original annotation record.
     sequences = sorted(records)
     if max(args.sizes) > len(sequences):
         raise ValueError(f"Requested subset exceeds {len(sequences)} available unique sequences")
@@ -117,12 +95,12 @@ def prepare(args, output):
         reference_rows.append({"reference_id": reference_id, "sequence": sequence})
     write_tsv(output / "reference_all.tsv", REFERENCE_FIELDS, reference_rows)
 
-    # gzip keeps the annotation file small and compatible with the data package.
     with gzip.open(output / "annotations.jsonl.gz", "wt", encoding="utf-8") as handle:
         for sequence in sequences:
             row = {"reference_id": ids[sequence], "records": records[sequence]}
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-    # SHUFFLE once -> TAKE nested subsets -> EDIT templates from the smallest.
+
+    # Shuffle once so the smaller reference sets are contained in the larger ones.
     reference_rng = random.Random(args.seed)
     reference_rng.shuffle(sequences)
     for size in args.sizes:
@@ -134,11 +112,10 @@ def prepare(args, output):
     query_rows = make_queries(sequences[:min(args.sizes)], ids, args)
     write_tsv(output / "queries.tsv", QUERY_FIELDS, query_rows)
 
-    print(f"Kept {counts['valid_rows']} records and {len(records)} unique sequences")
+    print(f"Kept {valid_rows} records and {len(records)} unique sequences")
 
 
 def main():
-    # READ settings -> CHECK settings -> PREPARE files in a new directory.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Path to vdjdb.slim.txt")
     parser.add_argument("--out", type=Path, required=True, help="New output directory")

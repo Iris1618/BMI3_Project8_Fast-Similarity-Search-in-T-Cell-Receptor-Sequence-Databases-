@@ -17,7 +17,6 @@ MOTIF = "GQE"
 
 
 def make_pool(length, size, motif, present, rng):
-    # GENERATE random sequences -> CHECK motif status -> KEEP unique sequences.
     sequences = []
     seen = set()
     motif_start = (length - len(motif)) // 2
@@ -41,52 +40,51 @@ def make_pool(length, size, motif, present, rng):
     raise ValueError("Too few distinct sequences for these size, length and motif settings")
 
 
+def query_types(max_edits):
+    """List the query types and edit counts for one template."""
+    operations = [("exact_copy", 0)]
+    for operation in ("substitution", "insertion", "deletion"):
+        for count in range(1, max_edits + 1):
+            operations.append((operation, count))
+    return operations
+
+
 def edit_sequence(source, operation, count, rng):
-    # APPLY edits -> CHECK distance to the source -> RETRY if needed.
+    """Return the edited sequence and its verified distance to the source."""
     for attempt in range(100):
         sequence = source
-        events = []
-        positions = range(count)
         if operation == "substitution":
-            positions = rng.sample(range(1, len(source) - 1), count)
-        for position in positions:
-            if operation == "insertion":
+            for position in rng.sample(range(1, len(source) - 1), count):
+                letter = rng.choice(AMINO_ACIDS.replace(sequence[position], ""))
+                sequence = sequence[:position] + letter + sequence[position + 1:]
+        elif operation == "insertion":
+            for _ in range(count):
                 position = rng.randrange(1, len(sequence))
-                old = ""
-                new = rng.choice(AMINO_ACIDS)
-            elif operation == "deletion":
+                letter = rng.choice(AMINO_ACIDS)
+                sequence = sequence[:position] + letter + sequence[position:]
+        elif operation == "deletion":
+            for _ in range(count):
                 position = rng.randrange(1, len(sequence) - 1)
-                old = sequence[position]
-                new = ""
-            else:
-                old = sequence[position]
-                choices = AMINO_ACIDS.replace(old, "")
-                new = rng.choice(choices)
-            sequence = sequence[:position] + new + sequence[position + len(old):]
-            events.append({"operation": operation, "position": position, "from": old, "to": new})
+                sequence = sequence[:position] + sequence[position + 1:]
 
-        # Check the source-query distance using the group's DP verifier.
+        # The minimum distance can be smaller than the number of edits made.
         distance = verify(source, sequence, count)
         if distance == count:
-            return sequence, events, distance
+            return sequence, distance
     raise ValueError("Could not produce a query at the requested source distance")
 
 
 def write_queries(directory, references, sources, args, length, name):
-    # PLAN edits -> CREATE queries -> ADD short and candidate-negative queries -> SAVE.
     queries = []
     rng = random.Random(args.seed + length * 10 + 3)
-    operations = [("exact_copy", 0)]
-    for operation in ("substitution", "insertion", "deletion"):
-        for count in range(1, args.max_edits + 1):
-            operations.append((operation, count))
+    operations = query_types(args.max_edits)
 
     for source in sources:
         for operation, count in operations:
-            sequence, events, distance = edit_sequence(source, operation, count, rng)
+            sequence, distance = edit_sequence(source, operation, count, rng)
             query_id = f"{name}_Q{len(queries) + 1:04d}"
             row = query_row(query_id, sequence, operation, source_id=references[source],
-                            source=source, edits=len(events), distance=distance)
+                            source=source, edits=count, distance=distance)
             queries.append(row)
 
     for length_short in (1, 2, 3):
@@ -104,7 +102,6 @@ def write_queries(directory, references, sources, args, length, name):
 
 
 def make_probes(output, length, sources, existing, args):
-    # CHANGE one residue outside GQE -> REJECT exact copies -> SAVE common queries.
     if args.probe_count == 0:
         return
     motif_start = (length - len(MOTIF)) // 2
@@ -149,7 +146,6 @@ def make_probes(output, length, sources, existing, args):
 
 
 def save_references(path, sequences):
-    # ASSIGN stable IDs -> CHECK duplicates -> WRITE the reference table.
     references = {}
     rows = []
     used_ids = set()
@@ -180,7 +176,6 @@ def write_similar_sequences(directory, seed):
 
 
 def prepare(args, output):
-    # SAVE one 0% control per length and one GQE-frequency experiment.
     for length in args.lengths:
         absent_rng = random.Random(args.seed + length * 10)
         absent = make_pool(length, args.size, MOTIF, False, absent_rng)
@@ -220,7 +215,6 @@ def prepare(args, output):
 
 
 def main():
-    # READ settings -> CHECK settings -> PREPARE files in a new directory.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="New output directory")
     parser.add_argument("--size", type=int, default=1000)
