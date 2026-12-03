@@ -26,6 +26,7 @@ data/
     │   ├── reference_gqe_0pct.tsv
     │   ├── reference_gqe_0p6pct.tsv
     │   └── reference_gqe_6pct.tsv
+    ├── similar_sequences/  # reference.tsv and queries.tsv
     └── sequence_length_comparison/
         ├── length13/  # reference.tsv and queries.tsv
         ├── length14/  # reference.tsv and queries.tsv
