@@ -29,6 +29,8 @@ Paths below are relative to this directory. Counts exclude TSV headers.
 | synthetic/sequence_length_comparison/length{13,14,17}/queries.tsv | 61 each | Queries paired with the reference in the same directory. |
 | synthetic/length14_gqe_frequency/reference_gqe_{0,0p6,6}pct.tsv | 1,000 each | Length-14 references with 0, 6 or 60 sequences containing GQE. |
 | synthetic/length14_gqe_frequency/queries_gqe.tsv | 30 | One shared query set for all three GQE proportions. |
+| synthetic/similar_sequences/reference.tsv | 11 | One 14-residue template and ten single-substitution neighbors, each edited at a different position. |
+| synthetic/similar_sequences/queries.tsv | 1 | The template itself. At `d=0` it matches one reference. At `d=1` it matches all eleven (one exact match and ten at distance 1). |
 
 The real subsets are created with one shuffle. Every smaller subset is
 contained in the larger subsets. Ten templates from the smallest subset each
@@ -115,7 +117,7 @@ python3 -m data_preparation.prepare_real \
   --queries 100 --max-edits 3 --seed 20261111
 ```
 
-Generate the length and GQE experiments with
+Generate the length, GQE and multi-hit inputs with
 [prepare_synthetic.py](../data_preparation/prepare_synthetic.py).
 
 ```bash
