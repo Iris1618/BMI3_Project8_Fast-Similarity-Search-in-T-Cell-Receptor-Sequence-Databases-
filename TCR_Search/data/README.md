@@ -27,7 +27,6 @@ Paths below are relative to this directory. Counts exclude TSV headers.
 | real/annotations.jsonl.gz | 111,414 | Gzip-compressed annotation groups, keyed by reference ID. |
 | synthetic/query_length_comparison/reference.tsv | 1,000 | Mixed-length references (10–20 aa, 0% GQE), shared by all three query lengths. |
 | synthetic/query_length_comparison/queries_len{13,14,17}.tsv | 30 each | Queries grouped by their final length after editing. |
-| synthetic/query_length_comparison/queries_short.tsv | 6 | Short queries for checking fallback, run separately from the timing groups. |
 | synthetic/length14_gqe_frequency/reference_gqe_{0,0p6,6}pct.tsv | 1,000 each | Length-14 references with 0, 6 or 60 sequences containing GQE. |
 | synthetic/length14_gqe_frequency/queries_gqe.tsv | 30 | One shared query set for all three GQE proportions. |
 | synthetic/similar_sequences/reference.tsv | 11 | One 14-residue template and ten single-substitution neighbors, each edited at a different position. |
@@ -51,9 +50,8 @@ rest of the reference set. At d=2, each group has 25 single-hit queries and
 five with zero hits. Five of the hits are exactly on the distance boundary.
 Each length group has 455 length-eligible references per query at d=2.
 
-Use the six 1–3 aa queries in queries_short.tsv to exercise fallback.
+The [short-query test](../tests/test_short_query.py) uses `AA` to check fallback.
 Use similar_sequences to check retrieval of multiple full-length neighbors.
-These checks run separately from the three timing groups.
 
 The 30 GQE queries are distinct and each has length 14. Six GQE templates
 contribute five variants each, with one substitution outside GQE. These
@@ -69,7 +67,7 @@ following columns. The search reader uses query_id and sequence.
 | --- | --- |
 | query_id | Unique query identifier. |
 | sequence | Query amino-acid sequence. |
-| category | Exact copy, edit type, short query, verified no-match or motif probe. |
+| category | Exact copy, edit type, verified no-match or motif probe. |
 | source_id | Identifier of the template used to generate the query. |
 | source_sequence | Template sequence. |
 | applied_edits | Number of edits applied to the template. |
@@ -92,10 +90,16 @@ Synthetic references have C/F ends, with other positions sampled from the
 interior positions. These are controlled amino-acid test cases.
 
 The final query lengths 13, 14 and 17 are the nearest-rank P10, P50 and P90 of the cleaned
-real-reference lengths. GQE occurs in 637 of 111,414 real references (0.5717%).
-At 1,000 sequences, six GQE-positive references give the rounded 0.6% baseline.
-The 0% setting is a control and 6% is artificial tenfold enrichment.
-The GQE experiment fixes length at the real-data median of 14.
+real-reference lengths. The GQE experiment fixes length at the median of 14 aa.
+
+GQE stands for three consecutive amino acids, glycine (G), glutamine (Q)
+and glutamic acid (E), in that order. The percentage counts references that
+contain GQE at least once. Across **all lengths** in the cleaned, deduplicated real database,
+637 of 111,414 references contain GQE (0.572%). In a synthetic library of
+1,000, that rounds to 6 references, giving the **0.6% baseline**. Among
+14-aa real references alone, the observed frequency is 178/36,703 (0.485%).
+The 0% library is a negative control. The 6% library contains 60 GQE-positive
+references, ten times the baseline count.
 
 | Setting | Value |
 | --- | --- |
