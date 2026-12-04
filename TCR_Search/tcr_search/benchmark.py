@@ -24,6 +24,7 @@ from .exhaustive_search import exhaustive_matches
 from .inverted_index import InvertedIndex
 
 COMPARISONS = {
+    "parameters": ("k", "strategy"),
     "gqe": (),
     "size": ("reference_count",),
     "length": ("query_path", "query_ids"),
@@ -236,7 +237,7 @@ def summarize_benchmarks(input_dir, vary):
     settings = ("query_path", "query_ids", "query_count", "reference_count",
                 "d", "k", "repeats", "strategy")
     settings = [setting for setting in settings if setting not in COMPARISONS[vary]]
-    if vary in ("distance", "seed_length", "strategy"):
+    if vary in ("distance", "seed_length", "strategy", "parameters"):
         settings.append("reference_path")
 
     for metadata_file in metadata_files:
@@ -271,9 +272,12 @@ def summarize_benchmarks(input_dir, vary):
         memory_ratio = indexed_memory / exhaustive_memory if exhaustive_memory else None
 
         reference_name = Path(metadata["reference_path"]).stem
-        summary_row = {"reference": reference_name}
-        if vary == "strategy":
-            summary_row["strategy"] = metadata["strategy"]
+        summary_row = {
+            "condition": "", "d": metadata["d"], "k": metadata["k"],
+            "strategy": metadata["strategy"], "comparison": vary,
+            "reference": reference_name,
+        }
+        if vary in ("strategy", "parameters"):
             summary_row["retrieval_recall"] = metadata.get("retrieval_recall")
             summary_row["validation_mismatch_count"] = metadata.get("validation_mismatch_count")
             summary_row["dp_reduction_fraction"] = metadata.get("dp_reduction_fraction")
@@ -288,12 +292,25 @@ def summarize_benchmarks(input_dir, vary):
             else:
                 summary_row["gqe_percentage"] = None
 
+        if vary == "gqe":
+            percentage = summary_row["gqe_percentage"]
+            summary_row["condition"] = f"GQE={percentage:g}%" if percentage is not None else reference_name
+        elif vary == "length":
+            length = metadata.get("average_reference_length")
+            summary_row["condition"] = f"length{length:g}" if length is not None else reference_name
+        else:
+            summary_row["condition"] = {
+                "parameters": f"k{metadata['k']}_{metadata['strategy']}",
+                "size": f"n{metadata['reference_count']}",
+                "distance": f"d={metadata['d']}",
+                "seed_length": f"k={metadata['k']}",
+                "strategy": metadata["strategy"],
+            }[vary]
+
         summary_row.update({
-            "comparison": vary,
             "reference_count": metadata["reference_count"], "query_count": query_count,
             "average_reference_length": metadata.get("average_reference_length"),
             "average_query_length": metadata.get("average_query_length"),
-            "d": metadata["d"], "k": metadata["k"],
             "fallback_count": metadata.get("fallback_count"),
             "exhaustive_median_ms_per_query": exhaustive_time,
             "indexed_median_ms_per_query": indexed_time,
@@ -307,9 +324,12 @@ def summarize_benchmarks(input_dir, vary):
         summary_rows.append(summary_row)
 
     # Sort by the condition changed in this experiment.
-    sort_column = {"gqe": "gqe_percentage", "size": "reference_count",
-                   "length": "average_reference_length", "distance": "d",
-                   "seed_length": "k", "strategy": "strategy"}[vary]
-    summary_rows.sort(key=lambda row: (
-        row[sort_column] is None, row[sort_column] or 0, row["reference"]))
+    if vary == "parameters":
+        summary_rows.sort(key=lambda row: (row["k"], row["strategy"]))
+    else:
+        sort_column = {"gqe": "gqe_percentage", "size": "reference_count",
+                       "length": "average_reference_length", "distance": "d",
+                       "seed_length": "k", "strategy": "strategy"}[vary]
+        summary_rows.sort(key=lambda row: (
+            row[sort_column] is None, row[sort_column] or 0, row["reference"]))
     return summary_rows

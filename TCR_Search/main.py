@@ -72,7 +72,7 @@ def build_parser():
                              default=[3] if name == "benchmark" else 3)
         command.add_argument("--strategy", choices=STRATEGIES, nargs=nargs,
                              default=["spread"] if name == "benchmark" else "spread",
-                             help="seed placement; multiple values require --vary strategy")
+                             help="seed placement; multiple values require --vary strategy or parameters")
         command.add_argument("--limit", type=integer_at_least(1))
         outputs = command.add_mutually_exclusive_group()
         outputs.add_argument("--output", type=Path, help="new output file; existing files are not overwritten")
@@ -89,7 +89,7 @@ def build_parser():
             command.add_argument("--repeats", type=integer_at_least(2), default=5)
             command.add_argument("--metadata", type=Path)
             command.add_argument("--vary", choices=COMPARISONS, default="gqe",
-                                 help="condition to vary while keeping other settings fixed")
+                                 help="condition to vary; parameters compares k x strategy at one fixed distance")
     return parser
 
 
@@ -106,8 +106,7 @@ def prepare_outputs(paths):
 
 
 def run_benchmarks(args):
-    """Run one comparison, changing only the condition named by --vary."""
-    # Each batch changes one condition and keeps the other inputs fixed.
+    """Run one comparison, keeping inputs and non-varied settings fixed."""
     if len(args.queries) not in (1, len(args.reference)):
         raise ValueError("provide one shared query file, or one per reference in matching order")
     if args.vary == "length" and len(args.queries) != len(args.reference):
@@ -118,8 +117,10 @@ def run_benchmarks(args):
         raise ValueError("use one reference file when varying distance or seed settings")
     for values, comparison in ((args.d, "distance"), (args.k, "seed_length"),
                                (args.strategy, "strategy")):
-        if len(values) > 1 and args.vary != comparison:
-            raise ValueError(f"multiple {comparison} values require --vary {comparison}")
+        joint_parameter = args.vary == "parameters" and comparison in ("seed_length", "strategy")
+        if len(values) > 1 and args.vary != comparison and not joint_parameter:
+            raise ValueError(f"multiple {comparison} values require --vary {comparison}"
+                             + (" or parameters" if comparison != "distance" else ""))
     run_count = len(args.reference) * len(args.d) * len(args.k) * len(args.strategy)
     if run_count > 1 and args.output_dir is None:
         raise ValueError("multiple benchmark runs require --output-dir")
@@ -158,6 +159,8 @@ def run_benchmarks(args):
                 name = f"k{k}"
             elif args.vary == "strategy":
                 name = strategy
+            elif args.vary == "parameters":
+                name = f"k{k}_{strategy}"
             output_files.append(args.output_dir / (name + ".csv"))
     else:
         output_files = [args.output if args.output is not None else RESULTS / "benchmark.csv"]

@@ -9,12 +9,11 @@ from pathlib import Path
 
 
 EXPERIMENTS = {
-    "size": ("1. Database size", "reference_count", "Reference sequences"),
-    "length": ("2. Sequence length", "average_reference_length", "Reference sequence length"),
-    "gqe": ("3. GQE frequency", "gqe_percentage", "References containing GQE (%)"),
-    "distance": ("4. Distance threshold", "d", "Maximum edit distance"),
-    "seed_length": ("5. Seed length", "k", "Seed length k"),
-    "strategy": ("6. Seed placement strategy", "strategy", "Seed placement"),
+    "parameters": ("1. Real data: seed length and strategy", "k", "Seed length and placement"),
+    "size": ("2. Real data: database size", "reference_count", "Reference sequences"),
+    "length": ("3. Synthetic data: sequence length", "average_reference_length", "Reference sequence length"),
+    "gqe": ("4. Synthetic data: GQE frequency", "gqe_percentage", "References containing GQE (%)"),
+    "distance": ("5. Synthetic data: distance threshold", "d", "Maximum edit distance"),
 }
 
 
@@ -86,7 +85,12 @@ def read_experiments(input_dir):
                 if not math.isclose(median, float(methods[method]["median"]), rel_tol=1e-9):
                     raise ValueError(f"{path}: summary differs from {timing_path.name}")
             column = EXPERIMENTS[comparison][1]
-            label = row[column] if comparison == "strategy" else f"{float(row[column]):g}"
+            label = row.get("condition")
+            if not label:  # Older summaries do not have a condition column.
+                if comparison == "parameters":
+                    label = f"k={row['k']} / {row['strategy']}"
+                else:
+                    label = f"{float(row[column]):g}"
             conditions.append({"label": label, "summary": row,
                                "metadata": metadata, "samples": samples})
         experiments.append({"comparison": comparison, "summary_path": path,
@@ -105,7 +109,9 @@ def draw_experiment(experiment, figure_dir, plt):
     conditions = experiment["conditions"]
     title, column, xlabel = EXPERIMENTS[experiment["comparison"]]
     positions = list(range(len(conditions)))
-    labels = [item["label"] for item in conditions]
+    labels = [item["label"].replace(" / ", "\n") for item in conditions]
+    if experiment["comparison"] == "parameters":
+        labels = [label.replace("_", "\n") for label in labels]
     figure, axes = plt.subplots(2, 2, figsize=(12, 8))
     time_axis, speed_axis = axes[0]
     candidate_axis, memory_axis = axes[1]
@@ -214,7 +220,8 @@ def write_html(experiments, output_dir):
     condition_count = sum(len(item["conditions"]) for item in experiments)
     parts.append(f'<p>{len(experiments)} experiments; {condition_count} benchmark conditions.</p>')
     headings = ("Condition", "References", "Queries", "d", "k", "Strategy", "Repeats",
-                "Fallback", "Mismatches", "Index build (ms)")
+                "Fallback", "Mismatches", "Exhaustive (ms/query)", "Indexed (ms/query)",
+                "Query speedup", "Average candidates/query", "Index build (ms)")
     for experiment in experiments:
         title = EXPERIMENTS[experiment["comparison"]][0]
         name = escape(experiment["name"], quote=True)
@@ -234,6 +241,10 @@ def write_html(experiments, output_dir):
                       metadata["d"], metadata["k"], metadata.get("strategy", "spread"),
                       metadata["repeats"], metadata.get("fallback_count", "N/A"),
                       metadata.get("validation_mismatch_count", "N/A"),
+                      f'{float(row["exhaustive_median_ms_per_query"]):.4f}',
+                      f'{float(row["indexed_median_ms_per_query"]):.4f}',
+                      f'{float(row["search_speedup"]):.2f}x' if row["search_speedup"] else "N/A",
+                      f'{float(row["average_candidates_per_query"]):.2f}',
                       f'{float(row["index_build_median_ms"]):.3f}')
             parts.append('<tr>')
             for value in values:

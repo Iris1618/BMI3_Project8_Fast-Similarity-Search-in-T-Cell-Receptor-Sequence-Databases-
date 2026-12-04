@@ -78,13 +78,13 @@
   "length_eligible_count_total": 45000,
   "dp_reduction_fraction": 0.9893777777777778,
   "index_build_ms_samples": [
-    3.5653000231832266,
-    3.575999988242984,
-    3.9071000646799803,
-    3.493000054731965,
-    3.3404999412596226
+    3.6606001667678356,
+    4.865400027483702,
+    3.776900004595518,
+    3.369100159034133,
+    3.465699963271618
   ],
-  "index_build_median_ms": 3.5653000231832266,
+  "index_build_median_ms": 3.6606001667678356,
   "python_version": "3.13.0",
   "platform": "Windows-11-10.0.26300-SP0",
   "verifier": "verification.verify for both methods",

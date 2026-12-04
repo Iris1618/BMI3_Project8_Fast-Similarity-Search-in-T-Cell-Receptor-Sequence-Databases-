@@ -16,7 +16,9 @@ TCR_Search/
 │   ├── exhaustive_search.py # Exhaustive search
 │   ├── benchmark.py         # Measure performance and generate summaries
 │   └── report_generation.py # Draw figures and generate an HTML report
+├── data_preparation/        # Offline cleaning and data generation code
 ├── data/
+│   ├── README.md            # Data sources, fields and preparation commands
 │   ├── real/                # Real reference subsets, queries and annotations
 │   └── synthetic/
 │       ├── length14_gqe_frequency/
@@ -30,40 +32,57 @@ TCR_Search/
 
 ## Search
 
-Reference TSV: `reference_id`, `sequence`. Query TSV: `query_id`, `sequence`.
+Search all 111,414 real references with the same 100 real-derived queries.
+See [data/README.md](data/README.md) for input fields and data sources.
 
 ```powershell
 python main.py search `
-  --reference data/real/reference_n1000.tsv --queries data/real/queries.tsv `
+  --reference data/real/reference_all.tsv --queries data/real/queries.tsv `
   --annotations data/real/annotations.jsonl.gz `
-  --d 1 --k 3 --output results/real_n1000.jsonl
+  --d 1 --k 4 --strategy prefix --output results/real_all.jsonl
 ```
 
 Output: one JSONL record per query, including matches, distances and annotations. Add `--method exhaustive` to search without the index.
 
-Indexed search defaults to `--strategy spread`. Use `--strategy prefix` to place seeds consecutively from the query start. The same option is available for `validate` and `memory`.
-
 ## Benchmark
 
 Compare indexed and exhaustive search using the same DP verifier. `d`: maximum edit distance; `k`: seed length; `repeats`: timing repetitions.
-The first five experiments use the default `spread` strategy.
 
-### 1. Database size
+### 1. Real data: seed length and placement strategy
 
-Same 100 real queries; 1,000, 5,000 and 10,000 reference sequences.
+Same 10,000 real references and 100 queries; compare six combinations of `k=2,3,4`
+and `prefix,spread`, with `d=1` fixed.
+
+```powershell
+python main.py benchmark `
+  --vary parameters `
+  --reference data/real/reference_n10000.tsv --queries data/real/queries.tsv `
+  --d 1 --k 2 3 4 --strategy prefix spread --repeats 5 `
+  --output-dir results/real_parameters
+```
+
+Each combination saves indexed and exhaustive results plus metadata. `summary.csv`
+compares their query times, memory, speedup, average candidates and correctness.
+
+### 2. Real data: database size
+
+Same 100 real queries; 1,000, 5,000 and 10,000 references. Keep the configuration
+selected in experiment 1 fixed across all sizes.
 
 ```powershell
 python main.py benchmark `
   --vary size `
   --reference data/real/reference_n1000.tsv data/real/reference_n5000.tsv data/real/reference_n10000.tsv `
   --queries data/real/queries.tsv `
-  --d 1 --k 3 --repeats 5 `
+  --d 1 --k 4 --strategy prefix --repeats 5 `
   --output-dir results/real_size
 ```
 
-### 2. Sequence length
+### 3. Synthetic data: sequence length
 
-Reference lengths 13, 14 and 17; 1,000 references and 61 queries per group, with 0% GQE. Queries include substitutions, insertions, deletions and short cases, so query lengths vary within each group. Reference and query files are paired in order.
+Synthetic reference lengths 13, 14 and 17 match the 10th, 50th and 90th percentiles
+of the cleaned VDJdb reference lengths. Each group has 1,000 references and 61
+queries; query lengths vary.
 
 ```powershell
 $data = "data/synthetic/sequence_length_comparison"
@@ -71,13 +90,18 @@ python main.py benchmark `
   --vary length `
   --reference "$data/length13/reference.tsv" "$data/length14/reference.tsv" "$data/length17/reference.tsv" `
   --queries "$data/length13/queries.tsv" "$data/length14/queries.tsv" "$data/length17/queries.tsv" `
-  --d 2 --k 3 --repeats 5 `
+  --d 2 --k 3 --strategy spread --repeats 5 `
   --output-dir results/sequence_length
 ```
 
-### 3. GQE frequency
+### 4. Synthetic data: GQE frequency
 
-1,000 length-14 references; 0%, 0.6% or 6% contain GQE (0, 6 or 60 references). The same 10 length-14 probe queries select GQE as a seed with `d=2`, `k=3` and `spread`. In filenames, `0p6pct` means 0.6%.
+GQE occurs in about 0.57% of the cleaned VDJdb references. Compare 0% (control),
+0.6% (rounded baseline) and 6% (10 times that baseline), with 1,000 length-14
+references per group and the same 30 queries.
+
+Using `d=2`, `k=3` and `spread` ensures the central GQE is selected as a seed in
+these length-14 queries.
 
 ```powershell
 $data = "data/synthetic/length14_gqe_frequency"
@@ -85,61 +109,46 @@ python main.py benchmark `
   --vary gqe `
   --reference "$data/reference_gqe_0pct.tsv" "$data/reference_gqe_0p6pct.tsv" "$data/reference_gqe_6pct.tsv" `
   --queries "$data/queries_gqe.tsv" `
-  --d 2 --k 3 --repeats 5 `
+  --d 2 --k 3 --strategy spread --repeats 5 `
   --output-dir results/gqe_frequency
 ```
 
-### 4. Distance threshold
+### 5. Synthetic data: distance threshold
+
+Same length-14 reference and 61 queries; vary `d=0,1,2,3`, keeping `k=3` and `spread` fixed.
 
 ```powershell
 $data = "data/synthetic/sequence_length_comparison/length14"
 python main.py benchmark `
   --vary distance `
   --reference "$data/reference.tsv" --queries "$data/queries.tsv" `
-  --d 0 1 2 3 --k 3 --repeats 5 `
+  --d 0 1 2 3 --k 3 --strategy spread --repeats 5 `
   --output-dir results/distance_threshold
 ```
 
-### 5. Seed length
-
-```powershell
-$data = "data/synthetic/sequence_length_comparison/length14"
-python main.py benchmark `
-  --vary seed_length `
-  --reference "$data/reference.tsv" --queries "$data/queries.tsv" `
-  --d 2 --k 2 3 4 --repeats 5 `
-  --output-dir results/seed_length
-```
-
-### 6. Seed placement strategy
-
-Use the same length-14 synthetic reference database and 61 queries as the distance and seed-length experiments. Keep `d=2`, `k=3` and five repeats fixed; vary only seed placement.
-
-```powershell
-$data = "data/synthetic/sequence_length_comparison/length14"
-python main.py benchmark `
-  --vary strategy `
-  --reference "$data/reference.tsv" --queries "$data/queries.tsv" `
-  --d 2 --k 3 --strategy spread prefix --repeats 5 `
-  --output-dir results/seed_strategy
-```
-
-This produces `spread.csv`, `prefix.csv`, their metadata files and `summary.csv`. Each strategy is checked against exhaustive search before timing. The strategy summary includes retrieval recall (empty if there are no true matches), correctness mismatch count, DP reduction fraction, average candidates, search time and memory.
-
-For a length-14 query at `d=2`, `k=3`, zero-based seed starts are `(0, 5, 11)` for `spread` and `(0, 3, 6)` for `prefix`. The query file also contains insertion/deletion and short-query cases, so query lengths vary. Both strategies use the same short-query fallback. At `d=0`, or when query length equals `k * (d + 1)`, their seed positions coincide.
-
-Compare candidate counts and search times within this shared dataset; both strategies must return identical match IDs and exact distances. Index construction is independent of seed placement. Other benchmark modes accept one fixed strategy; multiple strategies require `--vary strategy`.
-
 ### Output
 
-Each batch produces a CSV and `.metadata.json` per condition, plus an automatic `summary.csv`. Use a new or empty output directory.
+Use a new or empty output directory. Each experiment saves:
 
-- `search_speedup` = exhaustive time ÷ indexed time; above 1 means indexed is faster.
-- `memory_ratio` = indexed memory ÷ exhaustive memory; above 1 means indexed uses more memory.
+- `<condition>.csv`: timing samples and memory results, with one row per method (`exhaustive`, `indexed`).
+- `<condition>.metadata.json`: inputs, parameters and correctness checks.
+- `summary.csv`: one row per condition for comparing results.
 
-Speedup excludes index construction. Memory is incremental Python allocations, including index construction for indexed search.
+Key columns in `summary.csv`:
 
-Queries shorter than `k * (d + 1)` fall back to checking all length-eligible references.
+| Column | Meaning |
+| --- | --- |
+| `condition` | Experiment setting for this row, such as `d=2` or `k4_prefix`. |
+| `exhaustive_median_ms_per_query` | Median exhaustive time (ms/query). |
+| `indexed_median_ms_per_query` | Median indexed time (ms/query). |
+| `search_speedup` | Exhaustive / indexed query time; above 1 means indexed is faster. |
+| `average_candidates_per_query` | Average reference candidates sent to DP per indexed query. |
+| `index_build_median_ms` | Median index build time (ms). |
+| `memory_ratio` | Indexed / exhaustive peak memory; above 1 means indexed uses more. |
+| `fallback_count` | Queries too short for seeding; all length-eligible references are checked. |
+
+Query times exclude index construction. Memory covers additional Python
+allocations; indexed memory includes the index.
 
 ## Generate report
 

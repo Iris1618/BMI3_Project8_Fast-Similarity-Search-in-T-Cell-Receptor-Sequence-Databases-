@@ -11,10 +11,126 @@ th{background:#eef5f6}a{color:#087f8c}.table{overflow-x:auto}
 <p>Speedup compares median query times and excludes index construction. 
 Timing dots show repeated batch averages, not individual query times. 
 Memory shows incremental Python allocations after loading inputs; indexed memory includes the index.</p>
-<p>6 experiments; 18 benchmark conditions.</p>
-<section><h2>1. Database size</h2>
+<p>5 experiments; 19 benchmark conditions.</p>
+<section><h2>1. Real data: seed length and strategy</h2>
+<p><a href="../real_parameters/summary.csv">Source summary CSV</a> | <a href="figures/real_parameters.png">PNG</a> | <a href="figures/real_parameters.svg">SVG</a></p>
+<img src="figures/real_parameters.png" alt="1. Real data: seed length and strategy">
+<div class="table"><table><thead><tr>
+<th>Condition</th>
+<th>References</th>
+<th>Queries</th>
+<th>d</th>
+<th>k</th>
+<th>Strategy</th>
+<th>Repeats</th>
+<th>Fallback</th>
+<th>Mismatches</th>
+<th>Exhaustive (ms/query)</th>
+<th>Indexed (ms/query)</th>
+<th>Query speedup</th>
+<th>Average candidates/query</th>
+<th>Index build (ms)</th>
+</tr></thead><tbody>
+<tr>
+<td>k2_prefix</td>
+<td>10000</td>
+<td>100</td>
+<td>1</td>
+<td>2</td>
+<td>prefix</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>17.0904</td>
+<td>16.7932</td>
+<td>1.02x</td>
+<td>3581.55</td>
+<td>27.183</td>
+</tr>
+<tr>
+<td>k2_spread</td>
+<td>10000</td>
+<td>100</td>
+<td>1</td>
+<td>2</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>18.6707</td>
+<td>17.6362</td>
+<td>1.06x</td>
+<td>3511.57</td>
+<td>27.761</td>
+</tr>
+<tr>
+<td>k3_prefix</td>
+<td>10000</td>
+<td>100</td>
+<td>1</td>
+<td>3</td>
+<td>prefix</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>18.7210</td>
+<td>14.6128</td>
+<td>1.28x</td>
+<td>2803.30</td>
+<td>30.282</td>
+</tr>
+<tr>
+<td>k3_spread</td>
+<td>10000</td>
+<td>100</td>
+<td>1</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>19.1802</td>
+<td>15.4585</td>
+<td>1.24x</td>
+<td>2927.68</td>
+<td>31.859</td>
+</tr>
+<tr>
+<td>k4_prefix</td>
+<td>10000</td>
+<td>100</td>
+<td>1</td>
+<td>4</td>
+<td>prefix</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>19.5361</td>
+<td>9.7776</td>
+<td>2.00x</td>
+<td>1749.30</td>
+<td>37.879</td>
+</tr>
+<tr>
+<td>k4_spread</td>
+<td>10000</td>
+<td>100</td>
+<td>1</td>
+<td>4</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>19.3940</td>
+<td>10.5565</td>
+<td>1.84x</td>
+<td>1913.95</td>
+<td>37.918</td>
+</tr>
+</tbody></table></div></section>
+<section><h2>2. Real data: database size</h2>
 <p><a href="../real_size/summary.csv">Source summary CSV</a> | <a href="figures/real_size.png">PNG</a> | <a href="figures/real_size.svg">SVG</a></p>
-<img src="figures/real_size.png" alt="1. Database size">
+<img src="figures/real_size.png" alt="2. Real data: database size">
 <div class="table"><table><thead><tr>
 <th>Condition</th>
 <th>References</th>
@@ -25,48 +141,64 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <th>Repeats</th>
 <th>Fallback</th>
 <th>Mismatches</th>
+<th>Exhaustive (ms/query)</th>
+<th>Indexed (ms/query)</th>
+<th>Query speedup</th>
+<th>Average candidates/query</th>
 <th>Index build (ms)</th>
 </tr></thead><tbody>
 <tr>
-<td>1000</td>
+<td>n1000</td>
 <td>1000</td>
 <td>100</td>
 <td>1</td>
-<td>3</td>
-<td>spread</td>
+<td>4</td>
+<td>prefix</td>
 <td>5</td>
 <td>0</td>
 <td>0</td>
-<td>3.203</td>
+<td>1.7956</td>
+<td>0.8753</td>
+<td>2.05x</td>
+<td>172.60</td>
+<td>2.965</td>
 </tr>
 <tr>
-<td>5000</td>
+<td>n5000</td>
 <td>5000</td>
 <td>100</td>
 <td>1</td>
-<td>3</td>
-<td>spread</td>
+<td>4</td>
+<td>prefix</td>
 <td>5</td>
 <td>0</td>
 <td>0</td>
-<td>17.773</td>
+<td>9.5526</td>
+<td>4.7143</td>
+<td>2.03x</td>
+<td>877.97</td>
+<td>18.209</td>
 </tr>
 <tr>
-<td>10000</td>
+<td>n10000</td>
 <td>10000</td>
 <td>100</td>
 <td>1</td>
-<td>3</td>
-<td>spread</td>
+<td>4</td>
+<td>prefix</td>
 <td>5</td>
 <td>0</td>
 <td>0</td>
-<td>64.585</td>
+<td>19.4421</td>
+<td>9.8710</td>
+<td>1.97x</td>
+<td>1749.30</td>
+<td>38.994</td>
 </tr>
 </tbody></table></div></section>
-<section><h2>2. Sequence length</h2>
+<section><h2>3. Synthetic data: sequence length</h2>
 <p><a href="../sequence_length/summary.csv">Source summary CSV</a> | <a href="figures/sequence_length.png">PNG</a> | <a href="figures/sequence_length.svg">SVG</a></p>
-<img src="figures/sequence_length.png" alt="2. Sequence length">
+<img src="figures/sequence_length.png" alt="3. Synthetic data: sequence length">
 <div class="table"><table><thead><tr>
 <th>Condition</th>
 <th>References</th>
@@ -77,10 +209,14 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <th>Repeats</th>
 <th>Fallback</th>
 <th>Mismatches</th>
+<th>Exhaustive (ms/query)</th>
+<th>Indexed (ms/query)</th>
+<th>Query speedup</th>
+<th>Average candidates/query</th>
 <th>Index build (ms)</th>
 </tr></thead><tbody>
 <tr>
-<td>13</td>
+<td>length13</td>
 <td>1000</td>
 <td>61</td>
 <td>2</td>
@@ -89,10 +225,14 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>5</td>
 <td>6</td>
 <td>0</td>
-<td>2.981</td>
+<td>2.8229</td>
+<td>0.0338</td>
+<td>83.59x</td>
+<td>5.98</td>
+<td>2.908</td>
 </tr>
 <tr>
-<td>14</td>
+<td>length14</td>
 <td>1000</td>
 <td>61</td>
 <td>2</td>
@@ -101,10 +241,14 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>5</td>
 <td>6</td>
 <td>0</td>
-<td>3.013</td>
+<td>2.8060</td>
+<td>0.0431</td>
+<td>65.15x</td>
+<td>7.30</td>
+<td>2.946</td>
 </tr>
 <tr>
-<td>17</td>
+<td>length17</td>
 <td>1000</td>
 <td>61</td>
 <td>2</td>
@@ -113,12 +257,16 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>5</td>
 <td>6</td>
 <td>0</td>
-<td>3.565</td>
+<td>2.9182</td>
+<td>0.0425</td>
+<td>68.63x</td>
+<td>7.84</td>
+<td>3.661</td>
 </tr>
 </tbody></table></div></section>
-<section><h2>3. GQE frequency</h2>
+<section><h2>4. Synthetic data: GQE frequency</h2>
 <p><a href="../gqe_frequency/summary.csv">Source summary CSV</a> | <a href="figures/gqe_frequency.png">PNG</a> | <a href="figures/gqe_frequency.svg">SVG</a></p>
-<img src="figures/gqe_frequency.png" alt="3. GQE frequency">
+<img src="figures/gqe_frequency.png" alt="4. Synthetic data: GQE frequency">
 <div class="table"><table><thead><tr>
 <th>Condition</th>
 <th>References</th>
@@ -129,48 +277,64 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <th>Repeats</th>
 <th>Fallback</th>
 <th>Mismatches</th>
+<th>Exhaustive (ms/query)</th>
+<th>Indexed (ms/query)</th>
+<th>Query speedup</th>
+<th>Average candidates/query</th>
 <th>Index build (ms)</th>
 </tr></thead><tbody>
 <tr>
-<td>0</td>
+<td>GQE=0%</td>
 <td>1000</td>
-<td>10</td>
+<td>30</td>
 <td>2</td>
 <td>3</td>
 <td>spread</td>
 <td>5</td>
 <td>0</td>
 <td>0</td>
-<td>6.780</td>
+<td>3.8753</td>
+<td>0.0407</td>
+<td>95.24x</td>
+<td>7.70</td>
+<td>2.867</td>
 </tr>
 <tr>
-<td>0.6</td>
+<td>GQE=0.6%</td>
 <td>1000</td>
-<td>10</td>
+<td>30</td>
 <td>2</td>
 <td>3</td>
 <td>spread</td>
 <td>5</td>
 <td>0</td>
 <td>0</td>
-<td>3.166</td>
+<td>3.9032</td>
+<td>0.0688</td>
+<td>56.77x</td>
+<td>13.70</td>
+<td>3.197</td>
 </tr>
 <tr>
-<td>6</td>
+<td>GQE=6%</td>
 <td>1000</td>
-<td>10</td>
+<td>30</td>
 <td>2</td>
 <td>3</td>
 <td>spread</td>
 <td>5</td>
 <td>0</td>
 <td>0</td>
-<td>4.157</td>
+<td>4.0919</td>
+<td>0.2997</td>
+<td>13.65x</td>
+<td>67.23</td>
+<td>3.139</td>
 </tr>
 </tbody></table></div></section>
-<section><h2>4. Distance threshold</h2>
+<section><h2>5. Synthetic data: distance threshold</h2>
 <p><a href="../distance_threshold/summary.csv">Source summary CSV</a> | <a href="figures/distance_threshold.png">PNG</a> | <a href="figures/distance_threshold.svg">SVG</a></p>
-<img src="figures/distance_threshold.png" alt="4. Distance threshold">
+<img src="figures/distance_threshold.png" alt="5. Synthetic data: distance threshold">
 <div class="table"><table><thead><tr>
 <th>Condition</th>
 <th>References</th>
@@ -181,10 +345,14 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <th>Repeats</th>
 <th>Fallback</th>
 <th>Mismatches</th>
+<th>Exhaustive (ms/query)</th>
+<th>Indexed (ms/query)</th>
+<th>Query speedup</th>
+<th>Average candidates/query</th>
 <th>Index build (ms)</th>
 </tr></thead><tbody>
 <tr>
-<td>0</td>
+<td>d=0</td>
 <td>1000</td>
 <td>61</td>
 <td>0</td>
@@ -193,10 +361,14 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>5</td>
 <td>4</td>
 <td>0</td>
-<td>5.339</td>
+<td>0.4902</td>
+<td>0.0119</td>
+<td>41.20x</td>
+<td>1.48</td>
+<td>2.983</td>
 </tr>
 <tr>
-<td>1</td>
+<td>d=1</td>
 <td>1000</td>
 <td>61</td>
 <td>1</td>
@@ -205,10 +377,14 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>5</td>
 <td>6</td>
 <td>0</td>
-<td>4.281</td>
+<td>1.3479</td>
+<td>0.0186</td>
+<td>72.32x</td>
+<td>4.26</td>
+<td>2.904</td>
 </tr>
 <tr>
-<td>2</td>
+<td>d=2</td>
 <td>1000</td>
 <td>61</td>
 <td>2</td>
@@ -217,10 +393,14 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>5</td>
 <td>6</td>
 <td>0</td>
-<td>4.682</td>
+<td>2.8815</td>
+<td>0.0408</td>
+<td>70.55x</td>
+<td>7.30</td>
+<td>4.122</td>
 </tr>
 <tr>
-<td>3</td>
+<td>d=3</td>
 <td>1000</td>
 <td>61</td>
 <td>3</td>
@@ -229,99 +409,11 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>5</td>
 <td>11</td>
 <td>0</td>
-<td>3.203</td>
-</tr>
-</tbody></table></div></section>
-<section><h2>5. Seed length</h2>
-<p><a href="../seed_length/summary.csv">Source summary CSV</a> | <a href="figures/seed_length.png">PNG</a> | <a href="figures/seed_length.svg">SVG</a></p>
-<img src="figures/seed_length.png" alt="5. Seed length">
-<div class="table"><table><thead><tr>
-<th>Condition</th>
-<th>References</th>
-<th>Queries</th>
-<th>d</th>
-<th>k</th>
-<th>Strategy</th>
-<th>Repeats</th>
-<th>Fallback</th>
-<th>Mismatches</th>
-<th>Index build (ms)</th>
-</tr></thead><tbody>
-<tr>
-<td>2</td>
-<td>1000</td>
-<td>61</td>
-<td>2</td>
-<td>2</td>
-<td>spread</td>
-<td>5</td>
-<td>6</td>
-<td>0</td>
-<td>2.723</td>
-</tr>
-<tr>
-<td>3</td>
-<td>1000</td>
-<td>61</td>
-<td>2</td>
-<td>3</td>
-<td>spread</td>
-<td>5</td>
-<td>6</td>
-<td>0</td>
-<td>3.842</td>
-</tr>
-<tr>
-<td>4</td>
-<td>1000</td>
-<td>61</td>
-<td>2</td>
-<td>4</td>
-<td>spread</td>
-<td>5</td>
-<td>11</td>
-<td>0</td>
-<td>3.859</td>
-</tr>
-</tbody></table></div></section>
-<section><h2>6. Seed placement strategy</h2>
-<p><a href="../seed_strategy/summary.csv">Source summary CSV</a> | <a href="figures/seed_strategy.png">PNG</a> | <a href="figures/seed_strategy.svg">SVG</a></p>
-<img src="figures/seed_strategy.png" alt="6. Seed placement strategy">
-<div class="table"><table><thead><tr>
-<th>Condition</th>
-<th>References</th>
-<th>Queries</th>
-<th>d</th>
-<th>k</th>
-<th>Strategy</th>
-<th>Repeats</th>
-<th>Fallback</th>
-<th>Mismatches</th>
-<th>Index build (ms)</th>
-</tr></thead><tbody>
-<tr>
-<td>prefix</td>
-<td>1000</td>
-<td>61</td>
-<td>2</td>
-<td>3</td>
-<td>prefix</td>
-<td>5</td>
-<td>6</td>
-<td>0</td>
-<td>12.386</td>
-</tr>
-<tr>
-<td>spread</td>
-<td>1000</td>
-<td>61</td>
-<td>2</td>
-<td>3</td>
-<td>spread</td>
-<td>5</td>
-<td>6</td>
-<td>0</td>
-<td>5.261</td>
+<td>5.3929</td>
+<td>0.5740</td>
+<td>9.40x</td>
+<td>90.33</td>
+<td>3.081</td>
 </tr>
 </tbody></table></div></section>
 </body></html>
