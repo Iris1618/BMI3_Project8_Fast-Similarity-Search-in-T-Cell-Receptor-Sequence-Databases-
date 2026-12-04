@@ -18,8 +18,8 @@ data/
 │   ├── queries.tsv
 │   ├── reference_all.tsv
 │   ├── reference_n1000.tsv
-│   ├── reference_n5000.tsv
-│   └── reference_n10000.tsv
+│   ├── reference_n10000.tsv
+│   └── reference_n100000.tsv
 └── synthetic/
     ├── length14_gqe_frequency/
     │   ├── queries_gqe.tsv
