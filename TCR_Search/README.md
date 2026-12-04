@@ -30,8 +30,7 @@ data/
     │   ├── reference.tsv
     │   ├── queries_len13.tsv
     │   ├── queries_len14.tsv
-    │   ├── queries_len17.tsv
-    │   └── queries_short.tsv
+    │   └── queries_len17.tsv
     └── similar_sequences/  # reference.tsv and queries.tsv
 ```
 
@@ -57,6 +56,18 @@ for length in 13 14 17; do
     --output "results/query_length/len${length}.csv"
 done
 ```
+
+To test a query shorter than one seed, run `python3 tests/test_short_query.py`.
+The following command compares fallback with exhaustive search on the length-14 group.
+
+```bash
+data=data/synthetic/query_length_comparison
+python3 main.py validate --reference "$data/reference.tsv" --queries "$data/queries_len14.tsv" \
+  --k 5 --d 2 --output results/query_length/len14_fallback.csv
+```
+
+All 30 queries use fallback. The same 25 queries should each return one match,
+and the other five should return none.
 
 For the GQE experiment:
 
