@@ -25,8 +25,9 @@ Paths below are relative to this directory. Counts exclude TSV headers.
 | real/reference_n{1000,5000,10000}.tsv | 1,000 / 5,000 / 10,000 | Nested subsets for comparing database sizes. |
 | real/queries.tsv | 100 | Shared queries for all real-reference subsets. |
 | real/annotations.jsonl.gz | 111,414 | Gzip-compressed annotation groups, keyed by reference ID. |
-| synthetic/sequence_length_comparison/length{13,14,17}/reference.tsv | 1,000 each | Separate synthetic references at each length, all with 0% GQE. |
-| synthetic/sequence_length_comparison/length{13,14,17}/queries.tsv | 61 each | Queries paired with the reference in the same directory. |
+| synthetic/query_length_comparison/reference.tsv | 1,000 | Mixed-length references (10–20 aa, 0% GQE), shared by all three query lengths. |
+| synthetic/query_length_comparison/queries_len{13,14,17}.tsv | 30 each | Queries grouped by their final length after editing. |
+| synthetic/query_length_comparison/queries_short.tsv | 6 | Short queries for checking fallback, run separately from the timing groups. |
 | synthetic/length14_gqe_frequency/reference_gqe_{0,0p6,6}pct.tsv | 1,000 each | Length-14 references with 0, 6 or 60 sequences containing GQE. |
 | synthetic/length14_gqe_frequency/queries_gqe.tsv | 30 | One shared query set for all three GQE proportions. |
 | synthetic/similar_sequences/reference.tsv | 11 | One 14-residue template and ten single-substitution neighbors, each edited at a different position. |
@@ -40,18 +41,24 @@ copies and 30 queries of each edited type. Edited queries have no exact match
 anywhere in reference_all.tsv. Use the same queries for each k and for both
 prefix and spread.
 
-Each ordinary synthetic query set uses five templates, producing 5 exact
-copies and 15 queries of each edited type. Six short queries (A, W, AA, WW,
-AAA, WWW) and five candidate-negative queries bring the total to 61.
-Insertions and deletions change query length relative to the named reference
-length. The supplied short and candidate-negative queries have no hits at
-d=0,1,2,3 in their paired references.
+For the query-length comparison, use the same reference file and search settings
+for all three groups. Each group has five exact copies, five one-substitution
+queries, five two-substitution queries, five single insertions, five single
+deletions and five verified no-match queries. To produce a query of length L,
+an insertion starts with an L−1 template and a deletion starts with an L+1
+template. The generator verifies the distance to the source and checks the
+rest of the reference set. At d=2, each group has 25 single-hit queries and
+five with zero hits. Five of the hits are exactly on the distance boundary.
+Each length group has 455 length-eligible references per query at d=2.
+
+Use the six 1–3 aa queries in queries_short.tsv to exercise fallback.
+Use similar_sequences to check retrieval of multiple full-length neighbors.
+These checks run separately from the three timing groups.
 
 The 30 GQE queries are distinct and each has length 14. Six GQE templates
 contribute five variants each, with one substitution outside GQE. These
 templates occur in both positive-GQE references. All 30 queries have no exact
-match in any of the three references. The length-14 comparison reference and
-reference_gqe_0pct.tsv contain the same sequences.
+match in any of the three GQE references.
 
 ## Fields
 
@@ -62,7 +69,7 @@ following columns. The search reader uses query_id and sequence.
 | --- | --- |
 | query_id | Unique query identifier. |
 | sequence | Query amino-acid sequence. |
-| category | Exact copy, edit type, short query, candidate no-match or motif probe. |
+| category | Exact copy, edit type, short query, verified no-match or motif probe. |
 | source_id | Identifier of the template used to generate the query. |
 | source_sequence | Template sequence. |
 | applied_edits | Number of edits applied to the template. |
@@ -84,7 +91,7 @@ Synthetic references have C/F ends, with other positions sampled from the
 20 amino acids. GQE is placed centrally in positive sequences. Edits use
 interior positions. These are controlled amino-acid test cases.
 
-Lengths 13, 14 and 17 are the nearest-rank P10, P50 and P90 of the cleaned
+The final query lengths 13, 14 and 17 are the nearest-rank P10, P50 and P90 of the cleaned
 real-reference lengths. GQE occurs in 637 of 111,414 real references (0.5717%).
 At 1,000 sequences, six GQE-positive references give the rounded 0.6% baseline.
 The 0% setting is a control and 6% is artificial tenfold enrichment.
@@ -95,7 +102,7 @@ The GQE experiment fixes length at the real-data median of 14.
 | Real-data seed | 20261111; template sampling uses seed+1 and editing uses seed+2. |
 | Synthetic base seed | 20262111; the script derives separate seeds for each length and operation. |
 | GQE-query seed | 20261113. |
-| Maximum source-query edit distance | 3 for ordinary queries; 1 for GQE queries. |
+| Maximum source-query edit distance | 2 in the query-length experiment, 3 in the real queries and 1 in the GQE queries. |
 
 Keep the query file, reference size, length and search settings fixed when
 comparing GQE proportions. Six source templates supply the 30 GQE variants.
@@ -123,7 +130,7 @@ Generate the length, GQE and multi-hit inputs with
 ```bash
 python3 -m data_preparation.prepare_synthetic \
   --out data/synthetic_new --size 1000 --lengths 13 14 17 --gqe-length 14 \
-  --motif-percentages 0 0.6 6 --anchors 5 --max-edits 3 --probe-count 30 \
+  --motif-percentages 0 0.6 6 --anchors 5 --max-edits 2 --probe-count 30 \
   --seed 20262111 --probe-seed 20261113
 ```
 
