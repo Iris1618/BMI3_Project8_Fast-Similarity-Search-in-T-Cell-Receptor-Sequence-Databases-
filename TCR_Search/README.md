@@ -26,11 +26,13 @@ data/
     │   ├── reference_gqe_0pct.tsv
     │   ├── reference_gqe_0p6pct.tsv
     │   └── reference_gqe_6pct.tsv
-    ├── similar_sequences/  # reference.tsv and queries.tsv
-    └── sequence_length_comparison/
-        ├── length13/  # reference.tsv and queries.tsv
-        ├── length14/  # reference.tsv and queries.tsv
-        └── length17/  # reference.tsv and queries.tsv
+    ├── query_length_comparison/
+    │   ├── reference.tsv
+    │   ├── queries_len13.tsv
+    │   ├── queries_len14.tsv
+    │   ├── queries_len17.tsv
+    │   └── queries_short.tsv
+    └── similar_sequences/  # reference.tsv and queries.tsv
 ```
 
 See the [data README](data/README.md) for sources, cleaning rules, file counts,
@@ -38,10 +40,22 @@ fields, query construction and generation settings.
 
 ## Run
 
-With no arguments, search the length-14 comparison inputs using d=1 and k=3:
+With no arguments, search the shared reference using the 30 length-14 queries, d=1 and k=3.
 
 ```bash
 python3 main.py
+```
+
+To benchmark query length, run the same 1,000 references against each group
+of 30 queries. Use a new output filename for each run.
+
+```bash
+data=data/synthetic/query_length_comparison
+for length in 13 14 17; do
+  python3 main.py benchmark --reference "$data/reference.tsv" \
+    --queries "$data/queries_len${length}.tsv" --k 3 --d 2 --strategy spread \
+    --output "results/query_length/len${length}.csv"
+done
 ```
 
 For the GQE experiment:
