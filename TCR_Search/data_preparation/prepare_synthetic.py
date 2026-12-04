@@ -146,11 +146,6 @@ def write_length_experiment(directory, args):
     for length in args.lengths:
         write_queries(directory, references, pools, args, length)
 
-    short = []
-    for sequence in ("A", "W", "AA", "WW", "AAA", "WWW"):
-        short.append(query_row(f"SHORT_{sequence}", sequence, "short_query"))
-    write_tsv(directory / "queries_short.tsv", QUERY_FIELDS, short)
-
 
 def make_probes(output, length, sources, existing, args):
     if args.probe_count == 0:
