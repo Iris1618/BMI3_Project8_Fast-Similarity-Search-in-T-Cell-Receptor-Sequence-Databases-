@@ -22,7 +22,7 @@ Paths below are relative to this directory. Counts exclude TSV headers.
 | File | Records | Purpose |
 | --- | --- | --- |
 | real/reference_all.tsv | 111,414 | All cleaned, unique real references. |
-| real/reference_n{1000,5000,10000}.tsv | 1,000 / 5,000 / 10,000 | Nested subsets for comparing database sizes. |
+| real/reference_n{1000,10000,100000}.tsv | 1,000 / 10,000 / 100,000 | Nested subsets for comparing database sizes in tenfold steps. |
 | real/queries.tsv | 100 | Shared queries for all real-reference subsets. |
 | real/annotations.jsonl.gz | 111,414 | Gzip-compressed annotation groups, keyed by reference ID. |
 | synthetic/query_length_comparison/reference.tsv | 1,000 | Mixed-length references (10–20 aa, 0% GQE), shared by all three query lengths. |
@@ -120,7 +120,7 @@ Clean VDJdb and generate the real-derived queries with
 ```bash
 python3 -m data_preparation.prepare_real \
   --input /path/to/vdjdb.slim.txt --out data/real_new \
-  --species HomoSapiens --gene TRB --sizes 1000 5000 10000 \
+  --species HomoSapiens --gene TRB --sizes 1000 10000 100000 \
   --queries 100 --max-edits 3 --seed 20261111
 ```
 
