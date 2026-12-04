@@ -48,6 +48,9 @@ Output: one JSONL record per query, including matches, distances and annotations
 
 Compare indexed and exhaustive search using the same DP verifier. `d`: maximum edit distance; `k`: seed length; `repeats`: timing repetitions.
 
+Each run checks indexed match IDs and distances against exhaustive search before
+timing. Any mismatch stops the run.
+
 ### 1. Real data: seed length and placement strategy
 
 Same 10,000 real references and 100 queries; compare six combinations of `k=2,3,4`
@@ -139,6 +142,8 @@ Key columns in `summary.csv`:
 | Column | Meaning |
 | --- | --- |
 | `condition` | Experiment setting for this row, such as `d=2` or `k4_prefix`. |
+| `retrieval_recall` | Fraction of exhaustive matches recovered; blank if there are no true matches. |
+| `validation_mismatch_count` | Queries with different match IDs or distances; 0 means all agree. |
 | `exhaustive_median_ms_per_query` | Median exhaustive time (ms/query). |
 | `indexed_median_ms_per_query` | Median indexed time (ms/query). |
 | `search_speedup` | Exhaustive / indexed query time; above 1 means indexed is faster. |

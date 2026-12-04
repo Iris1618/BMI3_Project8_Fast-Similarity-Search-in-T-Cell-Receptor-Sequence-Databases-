@@ -276,10 +276,10 @@ def summarize_benchmarks(input_dir, vary):
             "condition": "", "d": metadata["d"], "k": metadata["k"],
             "strategy": metadata["strategy"], "comparison": vary,
             "reference": reference_name,
+            "retrieval_recall": metadata.get("retrieval_recall"),
+            "validation_mismatch_count": metadata.get("validation_mismatch_count"),
         }
         if vary in ("strategy", "parameters"):
-            summary_row["retrieval_recall"] = metadata.get("retrieval_recall")
-            summary_row["validation_mismatch_count"] = metadata.get("validation_mismatch_count")
             summary_row["dp_reduction_fraction"] = metadata.get("dp_reduction_fraction")
         if vary == "gqe":
             # This label is only relevant to the GQE frequency experiment.

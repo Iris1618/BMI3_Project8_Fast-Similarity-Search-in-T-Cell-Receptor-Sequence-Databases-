@@ -216,11 +216,12 @@ def write_html(experiments, output_dir):
         '<p>Speedup compares median query times and excludes index construction. ',
         'Timing dots show repeated batch averages, not individual query times. ',
         'Memory shows incremental Python allocations after loading inputs; indexed memory includes the index.</p>',
+        '<p>Correctness compares match IDs and edit distances. Recall is N/A when there are no true matches.</p>',
     ]
     condition_count = sum(len(item["conditions"]) for item in experiments)
     parts.append(f'<p>{len(experiments)} experiments; {condition_count} benchmark conditions.</p>')
     headings = ("Condition", "References", "Queries", "d", "k", "Strategy", "Repeats",
-                "Fallback", "Mismatches", "Exhaustive (ms/query)", "Indexed (ms/query)",
+                "Fallback", "Recall (%)", "Mismatched queries", "Exhaustive (ms/query)", "Indexed (ms/query)",
                 "Query speedup", "Average candidates/query", "Index build (ms)")
     for experiment in experiments:
         title = EXPERIMENTS[experiment["comparison"]][0]
@@ -237,9 +238,11 @@ def write_html(experiments, output_dir):
         parts.append('</tr></thead><tbody>')
         for condition in experiment["conditions"]:
             row, metadata = condition["summary"], condition["metadata"]
+            recall = metadata.get("retrieval_recall")
             values = (condition["label"], metadata["reference_count"], metadata["query_count"],
                       metadata["d"], metadata["k"], metadata.get("strategy", "spread"),
                       metadata["repeats"], metadata.get("fallback_count", "N/A"),
+                      f"{recall * 100:.1f}" if recall is not None else "N/A",
                       metadata.get("validation_mismatch_count", "N/A"),
                       f'{float(row["exhaustive_median_ms_per_query"]):.4f}',
                       f'{float(row["indexed_median_ms_per_query"]):.4f}',
