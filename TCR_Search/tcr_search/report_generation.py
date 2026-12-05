@@ -5,7 +5,7 @@ from html import escape
 import json
 import math
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 EXPERIMENTS = {
@@ -34,7 +34,7 @@ def run_key(record):
     """Match a summary row to its saved metadata, including length comparisons."""
     reference = record.get("reference")
     if reference is None:
-        reference = Path(record["reference_path"]).stem
+        reference = PurePosixPath(record["reference_path"].replace("\\", "/")).stem
     return (reference, float(record["average_reference_length"]),
             int(record["d"]), int(record["k"]), record.get("strategy", "spread"),
             float(record.get("average_query_length") or 0))

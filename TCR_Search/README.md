@@ -4,7 +4,14 @@ Search TCR sequences using an inverted index and edit-distance verification.
 
 Python 3.10+; tested with Python 3.13.0 on Windows 11.
 Search and benchmark use the standard library; report generation additionally uses Matplotlib (tested with version 3.10.1).
-Run commands in PowerShell from `TCR_Search/`.
+Run commands from `TCR_Search/`. The examples below use PowerShell syntax.
+On macOS (zsh/bash), adapt the commands as follows:
+
+- Use `python3` instead of `python`, with Python 3.10 or newer.
+- Replace the backtick at the end of each continued line with a backslash (`\`), keeping it as the last character on the line.
+- Change assignments such as `$data = "..."` to `data="..."` (no `$` or spaces around `=`). Keep `$data` references and `/` in file paths unchanged.
+
+These conventions also apply to the preparation commands in [data/README.md](data/README.md#reproduce).
 
 The commands below save new outputs under `results_rerun/`. Supplied results are
 in `results/`; open `results/report/index.html` to view the existing report.

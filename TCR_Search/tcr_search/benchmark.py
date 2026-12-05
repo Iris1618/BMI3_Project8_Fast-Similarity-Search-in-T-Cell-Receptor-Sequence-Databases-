@@ -18,7 +18,7 @@ import re
 import statistics
 import time
 import tracemalloc
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .exhaustive_search import exhaustive_matches
 from .inverted_index import InvertedIndex
@@ -321,7 +321,7 @@ def summarize_benchmarks(input_dir, vary):
         indexed_memory = int(methods["indexed"]["incremental_peak_python_bytes"])
         memory_ratio = indexed_memory / exhaustive_memory if exhaustive_memory else None
 
-        reference_name = Path(metadata["reference_path"]).stem
+        reference_name = PurePosixPath(metadata["reference_path"].replace("\\", "/")).stem
         summary_row = {
             "condition": "", "d": metadata["d"], "k": metadata["k"],
             "strategy": metadata["strategy"], "comparison": vary,
