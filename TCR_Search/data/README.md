@@ -1,132 +1,87 @@
 # Data
 
-Use the supplied files for normal search and benchmark runs. Regenerate data
-only when changing the input settings. Run the commands below from TCR_Search/.
+Use the supplied files for search and benchmarks. Regeneration is optional.
+Paths below are relative to this directory.
 
 ## Source and cleaning
 
-The real references come from vdjdb.slim.txt in VDJdb release 2026-06-03.
-The release archive includes the source license.
-[Download the pinned release](https://github.com/antigenomics/vdjdb-db/releases/download/2026-06-03/vdjdb-2026-06-03.zip).
-
-We select species=HomoSapiens and gene=TRB, trim outer whitespace and convert
-CDR3 amino-acid sequences to uppercase. Empty sequences and sequences containing
-letters outside ACDEFGHIKLMNPQRSTVWY are excluded. Identical cleaned CDR3
-sequences share one reference ID, with all original annotation rows retained.
-This gives 120,575 valid records and 111,414 unique sequences.
+Real references come from `vdjdb.slim.txt` in the
+[VDJdb 2026-06-03 release](https://github.com/antigenomics/vdjdb-db/releases/download/2026-06-03/vdjdb-2026-06-03.zip).
+Keep human (`HomoSapiens`) TRB records, trim whitespace, convert CDR3 sequences
+to uppercase and remove empty or invalid sequences. Valid letters are
+`ACDEFGHIKLMNPQRSTVWY`. Deduplicate sequences while retaining all annotations.
+This gives 120,575 records and 111,414 unique references. The source license
+is included in the release archive.
 
 ## Files
 
-Paths below are relative to this directory. Counts exclude TSV headers.
+Counts exclude TSV headers.
 
 | File | Records | Purpose |
 | --- | --- | --- |
-| real/reference_all.tsv | 111,414 | All cleaned, unique real references. |
-| real/reference_n{1000,5000,10000}.tsv | 1,000 / 5,000 / 10,000 | Nested subsets for comparing database sizes. |
-| real/queries.tsv | 100 | Shared queries for all real-reference subsets. |
-| real/annotations.jsonl.gz | 111,414 | Gzip-compressed annotation groups, keyed by reference ID. |
-| synthetic/sequence_length_comparison/length{13,14,17}/reference.tsv | 1,000 each | Separate synthetic references at each length, all with 0% GQE. |
-| synthetic/sequence_length_comparison/length{13,14,17}/queries.tsv | 61 each | Queries paired with the reference in the same directory. |
-| synthetic/length14_gqe_frequency/reference_gqe_{0,0p6,6}pct.tsv | 1,000 each | Length-14 references with 0, 6 or 60 sequences containing GQE. |
-| synthetic/length14_gqe_frequency/queries_gqe.tsv | 30 | One shared query set for all three GQE proportions. |
-| synthetic/similar_sequences/reference.tsv | 11 | One 14-residue template and ten single-substitution neighbors, each edited at a different position. |
-| synthetic/similar_sequences/queries.tsv | 1 | The template itself. At `d=0` it matches one reference. At `d=1` it matches all eleven (one exact match and ten at distance 1). |
+| `real/reference_all.tsv` | 111,414 | All cleaned, unique real references. |
+| `real/reference_n{1000,10000,100000}.tsv` | 1,000 / 10,000 / 100,000 | Nested subsets from one shuffle. |
+| `real/queries.tsv` | 100 | Constructed queries shared by all real-data runs. |
+| `real/annotations.jsonl.gz` | 111,414 | Annotation groups keyed by reference ID. |
+| `synthetic/query_length_comparison/reference.tsv` | 1,000 | Mixed-length references (10–20 aa), shared by all query groups. |
+| `synthetic/query_length_comparison/queries_len{13,14,17}.tsv` | 30 each | Queries grouped by final length after editing. |
+| `synthetic/length14_gqe_frequency/reference_gqe_{0,0p6,6}pct.tsv` | 1,000 each | Length-14 references; 0, 6 or 60 contain GQE. |
+| `synthetic/length14_gqe_frequency/queries_gqe.tsv` | 30 | Shared length-14 GQE queries. |
+| `synthetic/similar_sequences/reference.tsv` | 11 | One template and ten single-substitution neighbors. |
+| `synthetic/similar_sequences/queries.tsv` | 1 | The template: one match at `d=0`, eleven at `d=1`. |
 
-The real subsets are created with one shuffle. Every smaller subset is
-contained in the larger subsets. Ten templates from the smallest subset each
-produce one exact copy and nine edited queries, covering substitution,
-insertion and deletion at source distances 1, 2 and 3. This gives 10 exact
-copies and 30 queries of each edited type. Edited queries have no exact match
-anywhere in reference_all.tsv. Use the same queries for each k and for both
-prefix and spread.
+## Query construction
 
-Each ordinary synthetic query set uses five templates, producing 5 exact
-copies and 15 queries of each edited type. Six short queries (A, W, AA, WW,
-AAA, WWW) and five candidate-negative queries bring the total to 61.
-Insertions and deletions change query length relative to the named reference
-length. The supplied short and candidate-negative queries have no hits at
-d=0,1,2,3 in their paired references.
+**Queries from real sequences.** Ten templates from the 1,000-reference subset
+produce 10 exact copies and 30 queries each with substitutions, insertions or
+deletions at source distances 1, 2 and 3. Edited queries have no exact match in the full reference.
+The same query file is used across all real-reference sizes.
 
-The 30 GQE queries are distinct and each has length 14. Six GQE templates
-contribute five variants each, with one substitution outside GQE. These
-templates occur in both positive-GQE references. All 30 queries have no exact
-match in any of the three references. The length-14 comparison reference and
-reference_gqe_0pct.tsv contain the same sequences.
+Synthetic references have C/F ends and random interior amino acids.
+
+**Query length.** Final lengths 13, 14 and 17 match the 10th, 50th and 90th
+percentiles of the cleaned VDJdb lengths. Each group has five queries per case:
+exact copy, one substitution, two substitutions, one insertion, one deletion
+and no match. All groups share the same reference. At `d=2`, each group has
+25 queries with one match and five with no matches.
+
+**GQE frequency.** The 0.6% baseline rounds the whole-database GQE frequency
+of 637/111,414 (about 0.57%); 0% is a control and 6% is ten times the baseline.
+Positive synthetic references contain a central GQE. Six templates shared by
+both positive-GQE libraries each supply five queries with one substitution
+outside GQE. All 30 queries have no exact match in any of the three libraries.
 
 ## Fields
 
-Reference TSV columns are reference_id and sequence. Query TSVs contain the
-following columns. The search reader uses query_id and sequence.
+- Reference TSVs require `reference_id` and `sequence`.
+- Query TSVs require `query_id` and `sequence`.
+- Annotation JSONL contains `reference_id` and `records`, retaining source line numbers and original VDJdb fields.
 
-| Query field | Meaning |
-| --- | --- |
-| query_id | Unique query identifier. |
-| sequence | Query amino-acid sequence. |
-| category | Exact copy, edit type, short query, candidate no-match or motif probe. |
-| source_id | Identifier of the template used to generate the query. |
-| source_sequence | Template sequence. |
-| applied_edits | Number of edits applied to the template. |
-| source_distance | DP-checked edit distance between the query and its template. |
-
-IDs are unique within each file. Sequences use the 20 uppercase amino-acid
-letters. Metadata fields are empty when no template applies.
-source_distance describes the named template. Exhaustive distance calculation
-defines the complete set of matches for each chosen d.
-
-Each annotation JSON line contains reference_id and records. Each record
-retains source_line and the original VDJdb fields. Join annotations to retrieved
-matches by reference_id. Antigen annotations support biological interpretation
-after retrieval.
-
-## Generation settings
-
-Synthetic references have C/F ends, with other positions sampled from the
-20 amino acids. GQE is placed centrally in positive sequences. Edits use
-interior positions. These are controlled amino-acid test cases.
-
-Lengths 13, 14 and 17 are the nearest-rank P10, P50 and P90 of the cleaned
-real-reference lengths. GQE occurs in 637 of 111,414 real references (0.5717%).
-At 1,000 sequences, six GQE-positive references give the rounded 0.6% baseline.
-The 0% setting is a control and 6% is artificial tenfold enrichment.
-The GQE experiment fixes length at the real-data median of 14.
-
-| Setting | Value |
-| --- | --- |
-| Real-data seed | 20261111; template sampling uses seed+1 and editing uses seed+2. |
-| Synthetic base seed | 20262111; the script derives separate seeds for each length and operation. |
-| GQE-query seed | 20261113. |
-| Maximum source-query edit distance | 3 for ordinary queries; 1 for GQE queries. |
-
-Keep the query file, reference size, length and search settings fixed when
-comparing GQE proportions. Six source templates supply the 30 GQE variants.
+Extra query columns are `category`, `source_id`, `source_sequence`,
+`applied_edits` and `source_distance`. IDs are unique within each file.
+`source_distance` refers only to the named template; exhaustive search defines
+the complete correct match set. Join annotations by `reference_id` after retrieval.
 
 ## Reproduce
 
-The preparation code is in
-[../data_preparation/](../data_preparation/README.md).
-The commands use fresh output directories. Keep the pinned source file and
-seeds to reproduce the supplied sequences.
+Preparation code is in [data_preparation](../data_preparation/README.md).
+Run from `TCR_Search/` with Python 3.10+. Use fresh output directories and
+replace the source path below.
 
-Clean VDJdb and generate the real-derived queries with
-[prepare_real.py](../data_preparation/prepare_real.py).
+Real references, queries and annotations:
 
-```bash
-python3 -m data_preparation.prepare_real \
-  --input /path/to/vdjdb.slim.txt --out data/real_new \
-  --species HomoSapiens --gene TRB --sizes 1000 5000 10000 \
+```powershell
+python -m data_preparation.prepare_real `
+  --input "path/to/vdjdb.slim.txt" --out data/real_new `
+  --species HomoSapiens --gene TRB --sizes 1000 10000 100000 `
   --queries 100 --max-edits 3 --seed 20261111
 ```
 
-Generate the length, GQE and multi-hit inputs with
-[prepare_synthetic.py](../data_preparation/prepare_synthetic.py).
+Synthetic references and queries:
 
-```bash
-python3 -m data_preparation.prepare_synthetic \
-  --out data/synthetic_new --size 1000 --lengths 13 14 17 --gqe-length 14 \
-  --motif-percentages 0 0.6 6 --anchors 5 --max-edits 3 --probe-count 30 \
+```powershell
+python -m data_preparation.prepare_synthetic `
+  --out data/synthetic_new --size 1000 --lengths 13 14 17 --gqe-length 14 `
+  --motif-percentages 0 0.6 6 --anchors 5 --max-edits 2 --probe-count 30 `
   --seed 20262111 --probe-seed 20261113
 ```
-
-[common.py](../data_preparation/common.py) checks sequences, assigns stable IDs
-and writes the TSV files. See the [project README](../README.md) for search,
-validation and benchmark commands.

@@ -22,17 +22,20 @@ TCR_Search/
 │   ├── real/                # Real reference subsets, queries and annotations
 │   └── synthetic/
 │       ├── length14_gqe_frequency/
-│       └── sequence_length_comparison/
-│           ├── length13/
-│           ├── length14/
-│           └── length17/
+│       ├── query_length_comparison/
+│       │   ├── reference.tsv
+│       │   ├── queries_len13.tsv
+│       │   ├── queries_len14.tsv
+│       │   └── queries_len17.tsv
+│       └── similar_sequences/
 ├── results/                 # Generated results
 └── README.md
 ```
 
 ## Search
 
-Search all 111,414 real references with the same 100 real-derived queries.
+Search all 111,414 real references with 100 queries constructed from real sequences:
+10 exact copies and 90 variants with substitutions, insertions or deletions.
 See [data/README.md](data/README.md) for input fields and data sources.
 
 ```powershell
@@ -69,30 +72,30 @@ compares their query times, memory, speedup, average candidates and correctness.
 
 ### 2. Real data: database size
 
-Same 100 real queries; 1,000, 5,000 and 10,000 references. Keep the configuration
+Same 100 queries; 1,000, 10,000 and 100,000 references. Keep the configuration
 selected in experiment 1 fixed across all sizes.
 
 ```powershell
 python main.py benchmark `
   --vary size `
-  --reference data/real/reference_n1000.tsv data/real/reference_n5000.tsv data/real/reference_n10000.tsv `
+  --reference data/real/reference_n1000.tsv data/real/reference_n10000.tsv data/real/reference_n100000.tsv `
   --queries data/real/queries.tsv `
   --d 1 --k 4 --strategy prefix --repeats 5 `
   --output-dir results/real_size
 ```
 
-### 3. Synthetic data: sequence length
+### 3. Synthetic data: query length
 
-Synthetic reference lengths 13, 14 and 17 match the 10th, 50th and 90th percentiles
-of the cleaned VDJdb reference lengths. Each group has 1,000 references and 61
-queries; query lengths vary.
+Same 1,000 mixed-length references; 30 queries per group with final lengths
+13, 14 and 17, matching the 10th, 50th and 90th percentiles of the cleaned VDJdb
+lengths. Each group has the same edit types and source-distance distribution.
 
 ```powershell
-$data = "data/synthetic/sequence_length_comparison"
+$data = "data/synthetic/query_length_comparison"
 python main.py benchmark `
   --vary length `
-  --reference "$data/length13/reference.tsv" "$data/length14/reference.tsv" "$data/length17/reference.tsv" `
-  --queries "$data/length13/queries.tsv" "$data/length14/queries.tsv" "$data/length17/queries.tsv" `
+  --reference "$data/reference.tsv" `
+  --queries "$data/queries_len13.tsv" "$data/queries_len14.tsv" "$data/queries_len17.tsv" `
   --d 2 --k 3 --strategy spread --repeats 5 `
   --output-dir results/sequence_length
 ```
@@ -118,13 +121,14 @@ python main.py benchmark `
 
 ### 5. Synthetic data: distance threshold
 
-Same length-14 reference and 61 queries; vary `d=0,1,2,3`, keeping `k=3` and `spread` fixed.
+Same 1,000 mixed-length references and 30 length-14 queries; vary `d=0,1,2,3`,
+keeping `k=3` and `spread` fixed.
 
 ```powershell
-$data = "data/synthetic/sequence_length_comparison/length14"
+$data = "data/synthetic/query_length_comparison"
 python main.py benchmark `
   --vary distance `
-  --reference "$data/reference.tsv" --queries "$data/queries.tsv" `
+  --reference "$data/reference.tsv" --queries "$data/queries_len14.tsv" `
   --d 0 1 2 3 --k 3 --strategy spread --repeats 5 `
   --output-dir results/distance_threshold
 ```

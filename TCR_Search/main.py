@@ -63,7 +63,7 @@ def build_parser():
                              help="reference TSV; benchmark accepts one or more files")
         command.add_argument("--queries", type=Path, required=True,
                              nargs=nargs,
-                             help="query TSV; for length comparisons, pair files with references in order")
+                             help="query TSV; length comparisons accept multiple files with one shared reference")
         command.add_argument("--d", "--distance", type=integer_at_least(0),
                              nargs=nargs,
                              default=[1] if name == "benchmark" else 1)
@@ -107,9 +107,10 @@ def prepare_outputs(paths):
 
 def run_benchmarks(args):
     """Run one comparison, keeping inputs and non-varied settings fixed."""
-    if len(args.queries) not in (1, len(args.reference)):
+    query_length_comparison = args.vary == "length" and len(args.reference) == 1
+    if not query_length_comparison and len(args.queries) not in (1, len(args.reference)):
         raise ValueError("provide one shared query file, or one per reference in matching order")
-    if args.vary == "length" and len(args.queries) != len(args.reference):
+    if args.vary == "length" and not query_length_comparison and len(args.queries) != len(args.reference):
         raise ValueError("length comparisons require one query file per reference, in matching order")
     if len(args.queries) > 1 and args.vary != "length":
         raise ValueError("multiple query files are only used with --vary length")
@@ -121,7 +122,9 @@ def run_benchmarks(args):
         if len(values) > 1 and args.vary != comparison and not joint_parameter:
             raise ValueError(f"multiple {comparison} values require --vary {comparison}"
                              + (" or parameters" if comparison != "distance" else ""))
-    run_count = len(args.reference) * len(args.d) * len(args.k) * len(args.strategy)
+    reference_files = args.reference * len(args.queries) if query_length_comparison else args.reference
+    query_files = args.queries if len(args.queries) > 1 else args.queries * len(reference_files)
+    run_count = len(reference_files) * len(args.d) * len(args.k) * len(args.strategy)
     if run_count > 1 and args.output_dir is None:
         raise ValueError("multiple benchmark runs require --output-dir")
     if args.output_dir is not None and args.metadata is not None:
@@ -129,10 +132,9 @@ def run_benchmarks(args):
     if args.output_dir is not None and args.output_dir.exists() and any(args.output_dir.iterdir()):
         raise ValueError("output directory must be empty; choose a new --output-dir")
 
-    # Load each input once; length experiments pair query and reference files.
-    query_files = args.queries if len(args.queries) > 1 else args.queries * len(args.reference)
-    databases = {path: read_sequences(path, "reference_id") for path in args.reference}
-    query_sets = {path: read_sequences(path, "query_id") for path in query_files}
+    # Load each distinct input once, including references shared by query groups.
+    databases = {path: read_sequences(path, "reference_id") for path in dict.fromkeys(reference_files)}
+    query_sets = {path: read_sequences(path, "query_id") for path in dict.fromkeys(query_files)}
     if args.limit is not None:
         query_sets = {path: dict(list(queries.items())[:args.limit])
                       for path, queries in query_sets.items()}
@@ -142,17 +144,24 @@ def run_benchmarks(args):
         raise ValueError("reference files must have the same size for a batch summary")
     if len({len(queries) for queries in query_sets.values()}) > 1:
         raise ValueError("query files must have the same number of queries")
+    query_lengths = {}
+    if query_length_comparison:
+        for path, queries in query_sets.items():
+            lengths = set(map(len, queries.values()))
+            if len(lengths) != 1:
+                raise ValueError("query-length comparisons require one fixed length per query file")
+            query_lengths[path] = lengths.pop()
 
     # Check every output path before starting the benchmarks.
     runs = [(reference, query, d, k, strategy)
-            for reference, query in zip(args.reference, query_files)
+            for reference, query in zip(reference_files, query_files)
             for d in args.d for k in args.k for strategy in args.strategy]
     if args.output_dir is not None:
         output_files = []
         for reference, query, d, k, strategy in runs:
             name = reference.stem.removeprefix("reference_")
             if args.vary == "length":
-                name = reference.parent.name
+                name = f"length{query_lengths[query]}" if query_length_comparison else reference.parent.name
             elif args.vary == "distance":
                 name = f"d{d}"
             elif args.vary == "seed_length":
@@ -174,6 +183,8 @@ def run_benchmarks(args):
         metadata, rows = benchmark(databases[reference_path], query_sets[query_path], d, k,
                                    args.repeats, indexed_matches, strategy)
         metadata.update(reference_path=str(reference_path.resolve()), query_path=str(query_path.resolve()))
+        if query_length_comparison:
+            metadata["length_variable"] = "query"
         write_csv(output, rows)
         with metadata_path.open("x", encoding="utf-8") as handle:
             json.dump(metadata, handle, indent=2, ensure_ascii=False)

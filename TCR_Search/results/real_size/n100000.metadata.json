@@ -1,7 +1,7 @@
 {
-  "reference_count": 5000,
+  "reference_count": 100000,
   "query_count": 100,
-  "average_reference_length": 14.6138,
+  "average_reference_length": 14.6147,
   "average_query_length": 14.5,
   "query_ids": [
     "REAL_Q0001",
@@ -113,22 +113,22 @@
   "validation_mismatch_count": 0,
   "retrieval_recall": 1.0,
   "fallback_count": 0,
-  "candidate_count_total": 87797,
-  "length_eligible_count_total": 208648,
-  "dp_reduction_fraction": 0.579209961274491,
+  "candidate_count_total": 1764276,
+  "length_eligible_count_total": 4168367,
+  "dp_reduction_fraction": 0.5767464812959128,
   "index_build_ms_samples": [
-    19.794999854639173,
-    19.6000998839736,
-    18.2092001195997,
-    16.977999825030565,
-    15.261800028383732
+    1439.3543000333011,
+    1431.7221001256257,
+    1439.2401000950485,
+    1656.4269999507815,
+    1455.61009994708
   ],
-  "index_build_median_ms": 18.2092001195997,
+  "index_build_median_ms": 1439.3543000333011,
   "python_version": "3.13.0",
   "platform": "Windows-11-10.0.26300-SP0",
   "verifier": "verification.verify for both methods",
   "timing_scope": "Data loading, validation and output excluded; whole-search includes candidate generation and result construction. Index build reported separately.",
   "memory_scope": "Incremental Python allocations after inputs are loaded; indexed includes one index build and the query batch; not total process memory or RSS. Measured in separate tracing runs after timing, outside all timing samples.",
-  "reference_path": "D:\\HuaweiMoveData\\Users\\Iriss\\Desktop\\BMI3_ICA\\BMI3_Project8\\TCR_Search\\data\\real\\reference_n5000.tsv",
+  "reference_path": "D:\\HuaweiMoveData\\Users\\Iriss\\Desktop\\BMI3_ICA\\BMI3_Project8\\TCR_Search\\data\\real\\reference_n100000.tsv",
   "query_path": "D:\\HuaweiMoveData\\Users\\Iriss\\Desktop\\BMI3_ICA\\BMI3_Project8\\TCR_Search\\data\\real\\queries.tsv"
 }

@@ -260,6 +260,12 @@ def summarize_benchmarks(input_dir, vary):
         for setting in settings:
             if metadata[setting] != first_metadata[setting]:
                 raise ValueError(f"{metadata_file}: benchmark inputs differ in {setting}")
+        if vary == "length":
+            variable = metadata.get("length_variable", "reference")
+            if variable not in ("query", "reference") or variable != first_metadata.get("length_variable", "reference"):
+                raise ValueError(f"{metadata_file}: length experiments vary different inputs")
+            if variable == "query" and metadata["reference_path"] != first_metadata["reference_path"]:
+                raise ValueError(f"{metadata_file}: query-length comparisons require the same reference")
 
         # Calculate speedup and the average number of candidates per query.
         exhaustive_time = float(methods["exhaustive"]["median"])
@@ -296,7 +302,8 @@ def summarize_benchmarks(input_dir, vary):
             percentage = summary_row["gqe_percentage"]
             summary_row["condition"] = f"GQE={percentage:g}%" if percentage is not None else reference_name
         elif vary == "length":
-            length = metadata.get("average_reference_length")
+            length_column = "average_query_length" if variable == "query" else "average_reference_length"
+            length = metadata.get(length_column)
             summary_row["condition"] = f"length{length:g}" if length is not None else reference_name
         else:
             summary_row["condition"] = {
@@ -328,7 +335,8 @@ def summarize_benchmarks(input_dir, vary):
         summary_rows.sort(key=lambda row: (row["k"], row["strategy"]))
     else:
         sort_column = {"gqe": "gqe_percentage", "size": "reference_count",
-                       "length": "average_reference_length", "distance": "d",
+                       "length": "average_query_length" if first_metadata.get("length_variable") == "query" else "average_reference_length",
+                       "distance": "d",
                        "seed_length": "k", "strategy": "strategy"}[vary]
         summary_rows.sort(key=lambda row: (
             row[sort_column] is None, row[sort_column] or 0, row["reference"]))

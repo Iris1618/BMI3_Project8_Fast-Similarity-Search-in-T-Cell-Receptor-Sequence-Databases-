@@ -17,6 +17,12 @@ EXPERIMENTS = {
 }
 
 
+def experiment_labels(comparison, length_variable="reference"):
+    if comparison == "length" and length_variable == "query":
+        return ("3. Synthetic data: query length", "average_query_length", "Query length (amino acids)")
+    return EXPERIMENTS[comparison]
+
+
 def read_csv(path):
     with path.open(encoding="utf-8-sig", newline="") as file:
         return list(csv.DictReader(file))
@@ -28,7 +34,8 @@ def run_key(record):
     if reference is None:
         reference = Path(record["reference_path"]).stem
     return (reference, float(record["average_reference_length"]),
-            int(record["d"]), int(record["k"]), record.get("strategy", "spread"))
+            int(record["d"]), int(record["k"]), record.get("strategy", "spread"),
+            float(record.get("average_query_length") or 0))
 
 
 def read_experiments(input_dir):
@@ -59,6 +66,11 @@ def read_experiments(input_dir):
         if not metadata_files:
             raise ValueError(f"{path}: no benchmark metadata found")
 
+        length_variables = {metadata.get("length_variable", "reference")
+                            for metadata, _ in metadata_files.values()}
+        if comparison == "length" and len(length_variables) != 1:
+            raise ValueError(f"{path}: length experiments vary different inputs")
+        length_variable = next(iter(length_variables))
         fixed_strategy = next(iter(metadata_files))[4]
         conditions = []
         for row in rows:
@@ -84,7 +96,7 @@ def read_experiments(input_dir):
                 median = float(row[f"{method}_median_ms_per_query"])
                 if not math.isclose(median, float(methods[method]["median"]), rel_tol=1e-9):
                     raise ValueError(f"{path}: summary differs from {timing_path.name}")
-            column = EXPERIMENTS[comparison][1]
+            column = experiment_labels(comparison, length_variable)[1]
             label = row.get("condition")
             if not label:  # Older summaries do not have a condition column.
                 if comparison == "parameters":
@@ -94,7 +106,8 @@ def read_experiments(input_dir):
             conditions.append({"label": label, "summary": row,
                                "metadata": metadata, "samples": samples})
         experiments.append({"comparison": comparison, "summary_path": path,
-                            "name": path.parent.name, "conditions": conditions})
+                            "name": path.parent.name, "conditions": conditions,
+                            "length_variable": length_variable})
     # Follow the numbered README order rather than the folder names.
     ordered = []
     for comparison in EXPERIMENTS:
@@ -107,7 +120,7 @@ def read_experiments(input_dir):
 def draw_experiment(experiment, figure_dir, plt):
     """Make one four-panel figure with the same colours for both methods."""
     conditions = experiment["conditions"]
-    title, column, xlabel = EXPERIMENTS[experiment["comparison"]]
+    title, column, xlabel = experiment_labels(experiment["comparison"], experiment.get("length_variable", "reference"))
     positions = list(range(len(conditions)))
     labels = [item["label"].replace(" / ", "\n") for item in conditions]
     if experiment["comparison"] == "parameters":
@@ -224,7 +237,7 @@ def write_html(experiments, output_dir):
                 "Fallback", "Recall (%)", "Mismatched queries", "Exhaustive (ms/query)", "Indexed (ms/query)",
                 "Query speedup", "Average candidates/query", "Index build (ms)")
     for experiment in experiments:
-        title = EXPERIMENTS[experiment["comparison"]][0]
+        title = experiment_labels(experiment["comparison"], experiment.get("length_variable", "reference"))[0]
         name = escape(experiment["name"], quote=True)
         summary_link = escape(os.path.relpath(experiment["summary_path"], output_dir).replace("\\", "/"), quote=True)
         parts.append(f'<section><h2>{escape(title)}</h2>')

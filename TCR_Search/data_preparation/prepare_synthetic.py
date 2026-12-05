@@ -74,31 +74,77 @@ def edit_sequence(source, operation, count, rng):
     raise ValueError("Could not produce a query at the requested source distance")
 
 
-def write_queries(directory, references, sources, args, length, name):
-    queries = []
+def write_queries(directory, references, pools, args, length):
+    """Make equal-sized groups at the final query length."""
     rng = random.Random(args.seed + length * 10 + 3)
-    operations = query_types(args.max_edits)
+    cases = [("exact_copy", 0, length)]
+    for distance in range(1, args.max_edits + 1):
+        cases.append(("substitution", distance, length))
+    if args.max_edits > 0:
+        cases.append(("insertion", 1, length - 1))
+        cases.append(("deletion", 1, length + 1))
+    cases.append(("no_match", None, None))
 
-    for source in sources:
-        for operation, count in operations:
-            sequence, distance = edit_sequence(source, operation, count, rng)
-            query_id = f"{name}_Q{len(queries) + 1:04d}"
-            row = query_row(query_id, sequence, operation, source_id=references[source],
-                            source=source, edits=count, distance=distance)
+    queries = []
+    seen = set()
+    for category, count, source_length in cases:
+        for _ in range(args.anchors):
+            for attempt in range(500):
+                if category == "no_match":
+                    source = None
+                    sequence = make_pool(length, 1, MOTIF, False, rng)[0]
+                else:
+                    source = rng.choice(pools[source_length])
+                    sequence, distance = edit_sequence(source, category, count, rng)
+
+                if sequence in seen or MOTIF in sequence:
+                    continue
+                # Only the named template may match. For a negative, check every reference.
+                if any(verify(sequence, other, args.max_edits) is not None
+                       for other in references if other != source):
+                    continue
+                break
+            else:
+                raise ValueError(f"Could not generate enough length-{length} {category} queries")
+
+            seen.add(sequence)
+            query_id = f"LEN{length}_Q{len(queries) + 1:03d}"
+            if source is None:
+                row = query_row(query_id, sequence, category)
+            else:
+                row = query_row(query_id, sequence, category, source_id=references[source],
+                                source=source, edits=count, distance=distance)
             queries.append(row)
+    write_tsv(directory / f"queries_len{length}.tsv", QUERY_FIELDS, queries)
 
-    for length_short in (1, 2, 3):
-        for letter in "AW":
-            query_id = f"{name}_Q{len(queries) + 1:04d}"
-            queries.append(query_row(query_id, letter * length_short, "short_query"))
-    for number in range(args.anchors):
-        letters = []
-        for position in range(length):
-            letters.append(rng.choice("WY"))
-        query_id = f"{name}_Q{len(queries) + 1:04d}"
-        queries.append(query_row(query_id, "".join(letters), "candidate_no_match"))
 
-    write_tsv(directory / "queries.tsv", QUERY_FIELDS, queries)
+def write_length_experiment(directory, args):
+    rng = random.Random(args.seed)
+    # Include neighbors on either side of each query length for thresholds up to 3.
+    padding = max(3, args.max_edits)
+    lengths = range(max(3, min(args.lengths) - padding), max(args.lengths) + padding + 1)
+    per_length, remainder = divmod(args.size, len(lengths))
+    pools = {}
+    sequences = []
+    for i, length in enumerate(lengths):
+        number = per_length + int(i < remainder)
+        if not number:
+            continue
+        if number > 20 ** (length - 2):
+            raise ValueError(f"Too many distinct length-{length} references requested")
+        pools[length] = make_pool(length, number, MOTIF, False, rng)
+        sequences.extend(pools[length])
+
+    for length in args.lengths:
+        if len(pools.get(length, [])) < args.anchors:
+            raise ValueError(f"Too few length-{length} templates. Increase --size or lower --anchors")
+        if args.max_edits and (length - 1 not in pools or length + 1 not in pools):
+            raise ValueError("Increase --size to provide templates for insertions and deletions")
+
+    rng.shuffle(sequences)
+    references = save_references(directory / "reference.tsv", sequences)
+    for length in args.lengths:
+        write_queries(directory, references, pools, args, length)
 
 
 def make_probes(output, length, sources, existing, args):
@@ -175,41 +221,36 @@ def write_similar_sequences(directory, seed):
     write_tsv(directory / "queries.tsv", QUERY_FIELDS, [query])
 
 
-def prepare(args, output):
-    for length in args.lengths:
-        absent_rng = random.Random(args.seed + length * 10)
-        absent = make_pool(length, args.size, MOTIF, False, absent_rng)
-        sequences = absent.copy()
+def write_gqe_experiment(output, args):
+    length = args.gqe_length
+    absent_rng = random.Random(args.seed + length * 10)
+    absent = make_pool(length, args.size, MOTIF, False, absent_rng)
+    present_rng = random.Random(args.seed + length * 10 + 1)
+    present = make_pool(length, args.size, MOTIF, True, present_rng)
+    directory = output / f"length{length}_gqe_frequency"
+    motif_counts = []
+    for percentage in args.motif_percentages:
+        motif_count = round(args.size * percentage / 100)
+        motif_counts.append(motif_count)
+        sequences = absent[:args.size - motif_count] + present[:motif_count]
         shuffle_rng = random.Random(args.seed + length * 10 + 2)
         shuffle_rng.shuffle(sequences)
-        comparison = output / "sequence_length_comparison" / f"length{length}"
-        references = save_references(comparison / "reference.tsv", sequences)
-        write_queries(comparison, references, absent[:args.anchors], args,
-                      length, f"L{length}_motif000")
+        label = f"{percentage:g}".replace(".", "p")
+        save_references(directory / f"reference_gqe_{label}pct.tsv", sequences)
 
-        if length != args.gqe_length:
-            continue
-        present_rng = random.Random(args.seed + length * 10 + 1)
-        present = make_pool(length, args.size, MOTIF, True, present_rng)
-        directory = output / f"length{length}_gqe_frequency"
-        motif_counts = []
-        for percentage in args.motif_percentages:
-            motif_count = round(args.size * percentage / 100)
-            motif_counts.append(motif_count)
-            sequences = absent[:args.size - motif_count] + present[:motif_count]
-            shuffle_rng = random.Random(args.seed + length * 10 + 2)
-            shuffle_rng.shuffle(sequences)
-            label = f"{percentage:g}".replace(".", "p")
-            save_references(directory / f"reference_gqe_{label}pct.tsv", sequences)
+    positive_counts = []
+    for count in motif_counts:
+        if count > 0:
+            positive_counts.append(count)
+    shared_count = min(positive_counts) if positive_counts else 0
+    existing = set(absent)
+    existing.update(present[:max(motif_counts)])
+    make_probes(output, length, present[:shared_count], existing, args)
 
-        positive_counts = []
-        for count in motif_counts:
-            if count > 0:
-                positive_counts.append(count)
-        shared_count = min(positive_counts) if positive_counts else 0
-        existing = set(absent)
-        existing.update(present[:max(motif_counts)])
-        make_probes(output, length, present[:shared_count], existing, args)
+
+def prepare(args, output):
+    write_length_experiment(output / "query_length_comparison", args)
+    write_gqe_experiment(output, args)
     write_similar_sequences(output / "similar_sequences", args.seed)
     print("Created length-comparison, GQE-frequency and multi-hit inputs")
 
@@ -218,11 +259,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="New output directory")
     parser.add_argument("--size", type=int, default=1000)
-    parser.add_argument("--lengths", nargs="+", type=int, default=[13, 14, 17])
+    parser.add_argument("--lengths", nargs="+", type=int, default=[13, 14, 17], help="Final query lengths")
     parser.add_argument("--gqe-length", type=int, help="GQE experiment length; defaults to the middle requested length")
     parser.add_argument("--motif-percentages", nargs="+", type=float, default=[0.0, 0.6, 6.0])
-    parser.add_argument("--anchors", type=int, default=5)
-    parser.add_argument("--max-edits", type=int, default=3)
+    parser.add_argument("--anchors", type=int, default=5, help="Queries per case at each length")
+    parser.add_argument("--max-edits", type=int, default=2, help="Distance threshold for the query-length experiment")
     parser.add_argument("--probe-count", type=int, default=30)
     parser.add_argument("--seed", type=int, default=20262111)
     parser.add_argument("--probe-seed", type=int, default=20261113)
@@ -250,8 +291,6 @@ def main():
         if not 0 <= percentage <= 100:
             parser.error("Percentages must be between 0 and 100")
         motif_count = round(args.size * percentage / 100)
-        if args.size - motif_count < args.anchors:
-            parser.error("Each library must leave enough background templates")
         if motif_count > 0:
             has_positive_library = True
     if args.probe_count > 0 and not has_positive_library:

@@ -119,7 +119,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Path to vdjdb.slim.txt")
     parser.add_argument("--out", type=Path, required=True, help="New output directory")
-    parser.add_argument("--sizes", nargs="+", type=int, default=[1000, 5000, 10000])
+    parser.add_argument("--sizes", nargs="+", type=int, default=[1000, 10000, 100000])
     parser.add_argument("--queries", type=int, default=100)
     parser.add_argument("--max-edits", type=int, default=3,
                         help="Largest source-query distance; use 0 for exact copies only")
