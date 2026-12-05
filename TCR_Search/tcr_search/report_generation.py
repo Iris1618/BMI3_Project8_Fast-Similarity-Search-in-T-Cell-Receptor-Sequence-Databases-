@@ -10,6 +10,8 @@ from pathlib import Path
 
 EXPERIMENTS = {
     "parameters": ("1. Real data: seed length and strategy", "k", "Seed length and placement"),
+    "seed_length": ("Seed length comparison", "k", "Seed length (amino acids)"),
+    "strategy": ("Seed placement strategy comparison", "strategy", "Seed placement strategy"),
     "size": ("2. Real data: database size", "reference_count", "Reference sequences"),
     "length": ("3. Synthetic data: sequence length", "average_reference_length", "Reference sequence length"),
     "gqe": ("4. Synthetic data: GQE frequency", "gqe_percentage", "References containing GQE (%)"),
@@ -101,6 +103,10 @@ def read_experiments(input_dir):
             if not label:  # Older summaries do not have a condition column.
                 if comparison == "parameters":
                     label = f"k={row['k']} / {row['strategy']}"
+                elif comparison == "seed_length":
+                    label = f"k={int(row['k'])}"
+                elif comparison == "strategy":
+                    label = row["strategy"]
                 else:
                     label = f"{float(row[column]):g}"
             conditions.append({"label": label, "summary": row,

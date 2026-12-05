@@ -133,7 +133,9 @@ def read_annotations(path, references):
                             f"reference {rid}: fields must be a string-to-string object"
                         )
 
-                    if fields.get("cdr3") != references[rid]:
+                    # Match preparation's normalization while preserving original fields.
+                    annotation_sequence = fields.get("cdr3", "").strip().upper()
+                    if annotation_sequence != references[rid]:
                         raise ValueError(
                             f"reference {rid}: annotation cdr3 does not match reference sequence"
                         )

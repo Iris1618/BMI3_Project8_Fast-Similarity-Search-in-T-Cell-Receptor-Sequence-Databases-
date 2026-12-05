@@ -2,7 +2,13 @@
 
 Search TCR sequences using an inverted index and edit-distance verification.
 
-Python 3.10+. Search and benchmark use the standard library; report generation also uses Matplotlib. Run commands in PowerShell from `TCR_Search/`.
+Python 3.10+; tested with Python 3.13.0 on Windows 11.
+Search and benchmark use the standard library; report generation additionally uses Matplotlib (tested with version 3.10.1).
+Run commands in PowerShell from `TCR_Search/`.
+
+The commands below save new outputs under `results_rerun/`. Supplied results are
+in `results/`; open `results/report/index.html` to view the existing report.
+For another rerun, choose a fresh output root and update all command paths consistently.
 
 ## Project structure
 
@@ -42,7 +48,7 @@ See [data/README.md](data/README.md) for input fields and data sources.
 python main.py search `
   --reference data/real/reference_all.tsv --queries data/real/queries.tsv `
   --annotations data/real/annotations.jsonl.gz `
-  --d 1 --k 4 --strategy prefix --output results/real_all.jsonl
+  --d 1 --k 4 --strategy prefix --output results_rerun/real_all.jsonl
 ```
 
 Output: one JSONL record per query, including matches, distances and annotations. Add `--method exhaustive` to search without the index.
@@ -64,7 +70,7 @@ python main.py benchmark `
   --vary parameters `
   --reference data/real/reference_n10000.tsv --queries data/real/queries.tsv `
   --d 1 --k 2 3 4 --strategy prefix spread --repeats 5 `
-  --output-dir results/real_parameters
+  --output-dir results_rerun/real_parameters
 ```
 
 Each combination saves indexed and exhaustive results plus metadata. `summary.csv`
@@ -81,7 +87,7 @@ python main.py benchmark `
   --reference data/real/reference_n1000.tsv data/real/reference_n10000.tsv data/real/reference_n100000.tsv `
   --queries data/real/queries.tsv `
   --d 1 --k 4 --strategy prefix --repeats 5 `
-  --output-dir results/real_size
+  --output-dir results_rerun/real_size
 ```
 
 ### 3. Synthetic data: query length
@@ -97,7 +103,7 @@ python main.py benchmark `
   --reference "$data/reference.tsv" `
   --queries "$data/queries_len13.tsv" "$data/queries_len14.tsv" "$data/queries_len17.tsv" `
   --d 2 --k 3 --strategy spread --repeats 5 `
-  --output-dir results/sequence_length
+  --output-dir results_rerun/sequence_length
 ```
 
 ### 4. Synthetic data: GQE frequency
@@ -116,21 +122,25 @@ python main.py benchmark `
   --reference "$data/reference_gqe_0pct.tsv" "$data/reference_gqe_0p6pct.tsv" "$data/reference_gqe_6pct.tsv" `
   --queries "$data/queries_gqe.tsv" `
   --d 2 --k 3 --strategy spread --repeats 5 `
-  --output-dir results/gqe_frequency
+  --output-dir results_rerun/gqe_frequency
 ```
 
 ### 5. Synthetic data: distance threshold
 
-Same 1,000 mixed-length references and 30 length-14 queries; vary `d=0,1,2,3`,
+Same 1,000 mixed-length references and 30 length-14 queries; vary `d=0,1,2,3,4`,
 keeping `k=3` and `spread` fixed.
+
+At `d=4`, the queries are too short for five disjoint length-3 seeds
+(`14 < 3 * (4 + 1)`). All 30 queries fall back to checking every length-eligible
+reference, demonstrating retrieval completeness when seed filtering cannot be used.
 
 ```powershell
 $data = "data/synthetic/query_length_comparison"
 python main.py benchmark `
   --vary distance `
   --reference "$data/reference.tsv" --queries "$data/queries_len14.tsv" `
-  --d 0 1 2 3 --k 3 --strategy spread --repeats 5 `
-  --output-dir results/distance_threshold
+  --d 0 1 2 3 4 --k 3 --strategy spread --repeats 5 `
+  --output-dir results_rerun/distance_threshold
 ```
 
 ### Output
@@ -161,10 +171,11 @@ allocations; indexed memory includes the index.
 
 ## Generate report
 
-Generate figures and an HTML report from the saved benchmark results.
+After rerunning all five benchmark experiments above, generate figures and an
+HTML report from `results_rerun/`.
 
 ```powershell
-python main.py report --input-dir results --output-dir results/report
+python main.py report --input-dir results_rerun --output-dir results_rerun/report
 ```
 
-Open `results/report/index.html` in a browser. PNG and SVG figures are saved in `results/report/figures/`. Use a new or empty output directory.
+Open `results_rerun/report/index.html` in a browser. PNG and SVG figures are saved in `results_rerun/report/figures/`. Use a new or empty output directory.
