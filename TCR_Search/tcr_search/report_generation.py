@@ -13,15 +13,15 @@ EXPERIMENTS = {
     "seed_length": ("Seed length comparison", "k", "Seed length (amino acids)"),
     "strategy": ("Seed placement strategy comparison", "strategy", "Seed placement strategy"),
     "size": ("2. Real data: database size", "reference_count", "Reference sequences"),
-    "length": ("3. Synthetic data: sequence length", "average_reference_length", "Reference sequence length"),
-    "gqe": ("4. Synthetic data: GQE frequency", "gqe_percentage", "References containing GQE (%)"),
-    "distance": ("5. Synthetic data: distance threshold", "d", "Maximum edit distance"),
+    "distance": ("3. Synthetic data: distance threshold and validation with controlled edits", "d", "Maximum edit distance"),
+    "length": ("4. Synthetic data: sequence length", "average_reference_length", "Reference sequence length"),
+    "gqe": ("5. Synthetic data: GQE frequency", "gqe_percentage", "References containing GQE (%)"),
 }
 
 
 def experiment_labels(comparison, length_variable="reference"):
     if comparison == "length" and length_variable == "query":
-        return ("3. Synthetic data: query length", "average_query_length", "Query length (amino acids)")
+        return ("4. Synthetic data: query length", "average_query_length", "Query length (amino acids)")
     return EXPERIMENTS[comparison]
 
 
@@ -98,6 +98,14 @@ def read_experiments(input_dir):
                 median = float(row[f"{method}_median_ms_per_query"])
                 if not math.isclose(median, float(methods[method]["median"]), rel_tol=1e-9):
                     raise ValueError(f"{path}: summary differs from {timing_path.name}")
+            for check in metadata.get("controlled_validation", []):
+                answers = [json.loads(check[f"{method}_ids_and_distances"])
+                           for method in ("expected", "exhaustive", "indexed")]
+                counts = [check[f"{method}_matches"] for method in ("expected", "exhaustive", "indexed")]
+                if counts != list(map(len, answers)) or check["d"] != metadata["d"]:
+                    raise ValueError(f"{metadata_path}: inconsistent controlled validation counts or distance")
+                if check["match"] != (answers[0] == answers[1] == answers[2]):
+                    raise ValueError(f"{metadata_path}: inconsistent controlled validation result")
             column = experiment_labels(comparison, length_variable)[1]
             label = row.get("condition")
             if not label:  # Older summaries do not have a condition column.
@@ -219,6 +227,39 @@ def draw_experiment(experiment, figure_dir, plt):
     plt.close(figure)
 
 
+def write_controlled_validation(experiment, parts, output_dir):
+    """Show predefined answers beside both methods and export per-query checks."""
+    headings = ("d", "Queries checked", "Expected matches/query", "Exhaustive matches/query",
+                "Indexed matches/query", "Mismatched queries")
+    parts.append('<h3>Validation with controlled edits</h3>')
+    parts.append('<p>Expected reference IDs and distances are predefined during data preparation. '
+                 'Counts are per controlled query; ranges are shown when counts differ. '
+                 'Validation checks complete IDs and distances.</p>')
+    parts.append('<div class="table"><table><thead><tr>')
+    parts.extend(f'<th>{heading}</th>' for heading in headings)
+    parts.append('</tr></thead><tbody>')
+    exported = []
+    for condition in experiment["conditions"]:
+        checks = condition["metadata"].get("controlled_validation", [])
+        if not checks:
+            continue
+        counts = []
+        for method in ("expected", "exhaustive", "indexed"):
+            values = sorted({row[f"{method}_matches"] for row in checks})
+            counts.append(str(values[0]) if len(values) == 1 else f"{values[0]}–{values[-1]}")
+        values = (condition["metadata"]["d"], len(checks), *counts,
+                  sum(not row["match"] for row in checks))
+        parts.append('<tr>' + ''.join(f'<td>{escape(str(value))}</td>' for value in values) + '</tr>')
+        exported.extend({"condition": condition["label"], **row} for row in checks)
+    parts.append('</tbody></table></div>')
+    name = experiment["name"] + ".validation.csv"
+    with (output_dir / name).open("x", encoding="utf-8-sig", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=exported[0])
+        writer.writeheader()
+        writer.writerows(exported)
+    parts.append(f'<p><a href="{escape(name, quote=True)}">Per-query validation CSV</a></p>')
+
+
 def write_html(experiments, output_dir):
     """Arrange the figures and parameter tables in an offline HTML document."""
     parts = [
@@ -250,6 +291,9 @@ def write_html(experiments, output_dir):
         parts.append(f'<p><a href="{summary_link}">Source summary CSV</a> | '
                      f'<a href="figures/{name}.png">PNG</a> | '
                      f'<a href="figures/{name}.svg">SVG</a></p>')
+        if any(item["metadata"].get("controlled_validation") for item in experiment["conditions"]):
+            write_controlled_validation(experiment, parts, output_dir)
+            parts.append('<h3>Performance</h3>')
         parts.append(f'<img src="figures/{name}.png" alt="{escape(title, quote=True)}">')
         parts.append('<div class="table"><table><thead><tr>')
         for heading in headings:

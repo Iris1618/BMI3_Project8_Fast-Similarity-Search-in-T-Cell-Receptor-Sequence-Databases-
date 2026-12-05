@@ -27,8 +27,9 @@ Counts exclude TSV headers.
 | `synthetic/query_length_comparison/queries_len{13,14,17}.tsv` | 30 each | Queries grouped by final length after editing. |
 | `synthetic/length14_gqe_frequency/reference_gqe_{0,0p6,6}pct.tsv` | 1,000 each | Length-14 references; 0, 6 or 60 contain GQE. |
 | `synthetic/length14_gqe_frequency/queries_gqe.tsv` | 30 | Shared length-14 GQE queries. |
-| `synthetic/similar_sequences/reference.tsv` | 11 | One template and ten single-substitution neighbors. |
-| `synthetic/similar_sequences/queries.tsv` | 1 | The template: one match at `d=0`, eleven at `d=1`. |
+| `synthetic/similar_sequences/reference.tsv` | 1,000 | Mixed-length references with ten single-substitution neighbors around each of five templates. |
+| `synthetic/similar_sequences/queries.tsv` | 30 | The unchanged length-14 queries, used for the distance-threshold experiment. |
+| `synthetic/similar_sequences/expected_matches.json` | 5 queries | Predefined matching IDs and edit distances for the template queries, valid through `d=4`. |
 
 ## Query construction
 
@@ -51,16 +52,26 @@ Positive synthetic references contain a central GQE. Six templates shared by
 both positive-GQE libraries each supply five queries with one substitution
 outside GQE. All 30 queries have no exact match in any of the three libraries.
 
+**Distance threshold.** Copy the query-length reference and replace 50 unused
+length-14 references with ten single-substitution neighbors of each of the five
+exact-copy templates. Keep the size, length distribution and all query sources.
+Reuse the 30 length-14 queries unchanged. Each exact-copy query has one match at
+`d=0` and eleven at `d=1–4`. Save the template and neighbor IDs with their known
+distances (0 or 1) in `expected_matches.json`; reject any other reference within
+distance 4 of a template. The original query-length dataset remains unchanged.
+
 ## Fields
 
 - Reference TSVs require `reference_id` and `sequence`.
 - Query TSVs require `query_id` and `sequence`.
 - Annotation JSONL contains `reference_id` and `records`, retaining source line numbers and original VDJdb fields.
+- Expected JSON contains `max_distance` and `queries`, mapping query IDs to reference IDs and their known distances.
 
 Extra query columns are `category`, `source_id`, `source_sequence`,
 `applied_edits` and `source_distance`. IDs are unique within each file.
-`source_distance` refers only to the named template; exhaustive search defines
-the complete correct match set. Join annotations by `reference_id` after retrieval.
+`source_distance` refers only to the named template. Exhaustive search defines
+the complete match set; controlled template queries are also checked against
+predefined answers. Join annotations by `reference_id` after retrieval.
 
 ## Reproduce
 

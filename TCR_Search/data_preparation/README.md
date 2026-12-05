@@ -1,7 +1,7 @@
 # Input preparation
 
 - [prepare_real.py](prepare_real.py) cleans VDJdb records and writes the nested reference sets, queries and annotations.
-- [prepare_synthetic.py](prepare_synthetic.py) generates references and queries for the fixed-reference query-length, GQE and multi-hit experiments.
+- [prepare_synthetic.py](prepare_synthetic.py) generates references and queries for the query-length, GQE-frequency and distance-threshold experiments.
 - [common.py](common.py) checks sequences, assigns reference IDs and writes TSV files.
 
 To rebuild the datasets, run the [generation commands](../data/README.md#reproduce)

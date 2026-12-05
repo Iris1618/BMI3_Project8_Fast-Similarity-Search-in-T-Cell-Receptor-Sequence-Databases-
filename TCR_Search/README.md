@@ -90,7 +90,30 @@ python main.py benchmark `
   --output-dir results_rerun/real_size
 ```
 
-### 3. Synthetic data: query length
+### 3. Synthetic data: distance threshold and validation with controlled edits
+
+Same 1,000 mixed-length references and 30 length-14 queries from `similar_sequences`;
+vary `d=0,1,2,3,4`, keeping `k=3` and `spread` fixed. Five templates each have
+ten single-substitution neighbors.
+
+Predefined answers cover the five template queries: one match at `d=0` and eleven
+at `d=1–4`. `--expected` checks both methods against these IDs and distances before timing.
+
+At `d=4`, the queries are too short for five disjoint length-3 seeds
+(`14 < 3 * (4 + 1)`). All 30 queries fall back to checking every length-eligible
+reference, demonstrating retrieval completeness when seed filtering cannot be used.
+
+```powershell
+$data = "data/synthetic/similar_sequences"
+python main.py benchmark `
+  --vary distance `
+  --reference "$data/reference.tsv" --queries "$data/queries.tsv" `
+  --expected "$data/expected_matches.json" `
+  --d 0 1 2 3 4 --k 3 --strategy spread --repeats 5 `
+  --output-dir results_rerun/distance_threshold
+```
+
+### 4. Synthetic data: query length
 
 Same 1,000 mixed-length references; 30 queries per group with final lengths
 13, 14 and 17, matching the 10th, 50th and 90th percentiles of the cleaned VDJdb
@@ -106,7 +129,7 @@ python main.py benchmark `
   --output-dir results_rerun/sequence_length
 ```
 
-### 4. Synthetic data: GQE frequency
+### 5. Synthetic data: GQE frequency
 
 GQE occurs in about 0.57% of the cleaned VDJdb references. Compare 0% (control),
 0.6% (rounded baseline) and 6% (10 times that baseline), with 1,000 length-14
@@ -123,24 +146,6 @@ python main.py benchmark `
   --queries "$data/queries_gqe.tsv" `
   --d 2 --k 3 --strategy spread --repeats 5 `
   --output-dir results_rerun/gqe_frequency
-```
-
-### 5. Synthetic data: distance threshold
-
-Same 1,000 mixed-length references and 30 length-14 queries; vary `d=0,1,2,3,4`,
-keeping `k=3` and `spread` fixed.
-
-At `d=4`, the queries are too short for five disjoint length-3 seeds
-(`14 < 3 * (4 + 1)`). All 30 queries fall back to checking every length-eligible
-reference, demonstrating retrieval completeness when seed filtering cannot be used.
-
-```powershell
-$data = "data/synthetic/query_length_comparison"
-python main.py benchmark `
-  --vary distance `
-  --reference "$data/reference.tsv" --queries "$data/queries_len14.tsv" `
-  --d 0 1 2 3 4 --k 3 --strategy spread --repeats 5 `
-  --output-dir results_rerun/distance_threshold
 ```
 
 ### Output
@@ -179,3 +184,6 @@ python main.py report --input-dir results_rerun --output-dir results_rerun/repor
 ```
 
 Open `results_rerun/report/index.html` in a browser. PNG and SVG figures are saved in `results_rerun/report/figures/`. Use a new or empty output directory.
+
+Experiment 3 also shows expected, exhaustive and indexed match counts.
+Per-query checks are saved in `results_rerun/report/distance_threshold.validation.csv`.

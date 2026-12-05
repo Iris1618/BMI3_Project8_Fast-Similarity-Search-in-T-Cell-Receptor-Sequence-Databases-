@@ -43,22 +43,80 @@
   "validation_mismatch_count": 0,
   "retrieval_recall": 1.0,
   "fallback_count": 0,
-  "candidate_count_total": 23,
+  "candidate_count_total": 67,
   "length_eligible_count_total": 2730,
-  "dp_reduction_fraction": 0.9915750915750916,
+  "dp_reduction_fraction": 0.9754578754578754,
   "index_build_ms_samples": [
-    7.796399993821979,
-    5.55770006030798,
-    5.582800135016441,
-    6.542400224134326,
-    4.879100015386939
+    3.3539000432938337,
+    3.156500170007348,
+    2.931100083515048,
+    5.888800136744976,
+    3.493300173431635
   ],
-  "index_build_median_ms": 5.582800135016441,
+  "index_build_median_ms": 3.3539000432938337,
   "python_version": "3.13.0",
   "platform": "Windows-11-10.0.26300-SP0",
   "verifier": "verification.verify for both methods",
   "timing_scope": "Data loading, validation and output excluded; whole-search includes candidate generation and result construction. Index build reported separately.",
   "memory_scope": "Incremental Python allocations after inputs are loaded; indexed includes one index build and the query batch; not total process memory or RSS. Measured in separate tracing runs after timing, outside all timing samples.",
-  "reference_path": "D:\\HuaweiMoveData\\Users\\Iriss\\Desktop\\BMI3_ICA\\BMI3_Project8\\TCR_Search\\data\\synthetic\\query_length_comparison\\reference.tsv",
-  "query_path": "D:\\HuaweiMoveData\\Users\\Iriss\\Desktop\\BMI3_ICA\\BMI3_Project8\\TCR_Search\\data\\synthetic\\query_length_comparison\\queries_len14.tsv"
+  "controlled_validation": [
+    {
+      "query_id": "LEN14_Q001",
+      "d": 0,
+      "expected_matches": 1,
+      "exhaustive_matches": 1,
+      "indexed_matches": 1,
+      "match": true,
+      "expected_ids_and_distances": "{\"SYN_5c10413378199d91\": 0}",
+      "exhaustive_ids_and_distances": "{\"SYN_5c10413378199d91\": 0}",
+      "indexed_ids_and_distances": "{\"SYN_5c10413378199d91\": 0}"
+    },
+    {
+      "query_id": "LEN14_Q002",
+      "d": 0,
+      "expected_matches": 1,
+      "exhaustive_matches": 1,
+      "indexed_matches": 1,
+      "match": true,
+      "expected_ids_and_distances": "{\"SYN_6d4e1b70264a4ce1\": 0}",
+      "exhaustive_ids_and_distances": "{\"SYN_6d4e1b70264a4ce1\": 0}",
+      "indexed_ids_and_distances": "{\"SYN_6d4e1b70264a4ce1\": 0}"
+    },
+    {
+      "query_id": "LEN14_Q003",
+      "d": 0,
+      "expected_matches": 1,
+      "exhaustive_matches": 1,
+      "indexed_matches": 1,
+      "match": true,
+      "expected_ids_and_distances": "{\"SYN_c2757ba71d2a9358\": 0}",
+      "exhaustive_ids_and_distances": "{\"SYN_c2757ba71d2a9358\": 0}",
+      "indexed_ids_and_distances": "{\"SYN_c2757ba71d2a9358\": 0}"
+    },
+    {
+      "query_id": "LEN14_Q004",
+      "d": 0,
+      "expected_matches": 1,
+      "exhaustive_matches": 1,
+      "indexed_matches": 1,
+      "match": true,
+      "expected_ids_and_distances": "{\"SYN_ac29e5746fcda073\": 0}",
+      "exhaustive_ids_and_distances": "{\"SYN_ac29e5746fcda073\": 0}",
+      "indexed_ids_and_distances": "{\"SYN_ac29e5746fcda073\": 0}"
+    },
+    {
+      "query_id": "LEN14_Q005",
+      "d": 0,
+      "expected_matches": 1,
+      "exhaustive_matches": 1,
+      "indexed_matches": 1,
+      "match": true,
+      "expected_ids_and_distances": "{\"SYN_431e54c563cf444d\": 0}",
+      "exhaustive_ids_and_distances": "{\"SYN_431e54c563cf444d\": 0}",
+      "indexed_ids_and_distances": "{\"SYN_431e54c563cf444d\": 0}"
+    }
+  ],
+  "reference_path": "D:\\HuaweiMoveData\\Users\\Iriss\\Desktop\\BMI3_ICA\\BMI3_Project8\\TCR_Search\\data\\synthetic\\similar_sequences\\reference.tsv",
+  "query_path": "D:\\HuaweiMoveData\\Users\\Iriss\\Desktop\\BMI3_ICA\\BMI3_Project8\\TCR_Search\\data\\synthetic\\similar_sequences\\queries.tsv",
+  "expected_path": "D:\\HuaweiMoveData\\Users\\Iriss\\Desktop\\BMI3_ICA\\BMI3_Project8\\TCR_Search\\data\\synthetic\\similar_sequences\\expected_matches.json"
 }

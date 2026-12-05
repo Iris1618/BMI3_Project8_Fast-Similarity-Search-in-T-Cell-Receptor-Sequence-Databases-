@@ -88,6 +88,8 @@ def build_parser():
                                  help="empty directory for benchmark reports and an automatic summary.csv")
             command.add_argument("--repeats", type=integer_at_least(2), default=5)
             command.add_argument("--metadata", type=Path)
+            command.add_argument("--expected", type=Path,
+                                 help="JSON with predefined matches for controlled queries; checked before timing")
             command.add_argument("--vary", choices=COMPARISONS, default="gqe",
                                  help="condition to vary; parameters compares k x strategy at one fixed distance")
     return parser
@@ -131,6 +133,12 @@ def run_benchmarks(args):
         raise ValueError("--metadata is only used with a single --output file")
     if args.output_dir is not None and args.output_dir.exists() and any(args.output_dir.iterdir()):
         raise ValueError("output directory must be empty; choose a new --output-dir")
+    expected = None
+    if args.expected is not None:
+        with args.expected.open(encoding="utf-8-sig") as file:
+            expected = json.load(file)
+        if not isinstance(expected, dict):
+            raise ValueError("expected matches must be a JSON object")
 
     # Load each distinct input once, including references shared by query groups.
     databases = {path: read_sequences(path, "reference_id") for path in dict.fromkeys(reference_files)}
@@ -181,8 +189,10 @@ def run_benchmarks(args):
     for (reference_path, query_path, d, k, strategy), output, metadata_path in zip(
             runs, output_files, metadata_files):
         metadata, rows = benchmark(databases[reference_path], query_sets[query_path], d, k,
-                                   args.repeats, indexed_matches, strategy)
+                                   args.repeats, indexed_matches, strategy, expected)
         metadata.update(reference_path=str(reference_path.resolve()), query_path=str(query_path.resolve()))
+        if args.expected is not None:
+            metadata["expected_path"] = str(args.expected.resolve())
         if query_length_comparison:
             metadata["length_variable"] = "query"
         write_csv(output, rows)

@@ -1,16 +1,18 @@
-"""Prepare synthetic data for the length, GQE and multi-hit experiments."""
+"""Prepare synthetic data for the query-length, GQE and distance experiments."""
 
 import argparse
 from pathlib import Path
 import random
 
 try:
+    from ..tcr_search.data_input import read_records, read_sequences
     from ..tcr_search.verification import verify
 except ImportError:
     # Support running from inside TCR_Search with -m data_preparation.
+    from tcr_search.data_input import read_records, read_sequences
     from tcr_search.verification import verify
 from .common import (
-    AMINO_ACIDS, QUERY_FIELDS, REFERENCE_FIELDS, query_row, sequence_id, write_tsv,
+    AMINO_ACIDS, QUERY_FIELDS, REFERENCE_FIELDS, query_row, sequence_id, write_json, write_tsv,
 )
 
 MOTIF = "GQE"
@@ -206,19 +208,61 @@ def save_references(path, sequences):
     return references
 
 
-def write_similar_sequences(directory, seed):
-    rng = random.Random(seed)
-    template = make_pool(14, 1, MOTIF, False, rng)[0]
-    sequences = [template]
-    # Change a different interior position in each of the ten neighbors.
-    for position in rng.sample(range(1, len(template) - 1), 10):
-        replacement = rng.choice(AMINO_ACIDS.replace(template[position], ""))
-        sequences.append(template[:position] + replacement + template[position + 1:])
+def write_similar_sequences(directory, source_dir, args):
+    """Add ten neighbors per exact-copy template, preserving size and lengths."""
+    length = args.lengths[len(args.lengths) // 2]
+    query_path = source_dir / f"queries_len{length}.tsv"
+    references = read_sequences(source_dir / "reference.tsv", "reference_id")
+    queries = list(read_records(query_path, "query_id").values())
+    templates = [row for row in queries if row["category"] == "exact_copy"]
+    sources = {row["source_id"] for row in queries}
+    negatives = [row["sequence"] for row in queries if row["category"] == "no_match"]
+    backgrounds = [rid for rid, sequence in references.items()
+                   if len(sequence) == length and rid not in sources]
+    if len(backgrounds) < 10 * len(templates):
+        raise ValueError("Too few unused references for neighbors; increase size or reduce anchors")
 
+    rng = random.Random(args.seed + length * 10 + 4)
+    seen = set(references.values()) | {row["sequence"] for row in queries}
+    neighbors = []
+    expected = {}
+    for row in templates:
+        template = row["sequence"]
+        matches = {row["source_id"]: 0}
+        options = [template[:i] + letter + template[i + 1:]
+                   for i in range(1, length - 1) for letter in AMINO_ACIDS
+                   if letter != template[i]]
+        rng.shuffle(options)
+        count = 0
+        for sequence in options:
+            if sequence in seen or MOTIF in sequence:
+                continue
+            if any(verify(sequence, query, args.max_edits) is not None for query in negatives):
+                continue
+            neighbors.append(sequence)
+            matches[sequence_id("SYN_", sequence)] = 1
+            seen.add(sequence)
+            count += 1
+            if count == 10:
+                break
+        if count < 10:
+            raise ValueError("Too few distinct single-substitution neighbors")
+        expected[row["query_id"]] = matches
+
+    # Replace only unused, equal-length backgrounds; keep every query source.
+    removed = set(rng.sample(backgrounds, len(neighbors)))
+    sequences = [sequence for rid, sequence in references.items() if rid not in removed]
+    sequences.extend(neighbors)
+    rng.shuffle(sequences)
     references = save_references(directory / "reference.tsv", sequences)
-    query = query_row("SIM_Q0001", template, "exact_copy",
-                      source_id=references[template], source=template, edits=0, distance=0)
-    write_tsv(directory / "queries.tsv", QUERY_FIELDS, [query])
+    # Predefined answers apply through d=4; reject any extra background matches.
+    for row in templates:
+        matches = expected[row["query_id"]]
+        if any(verify(row["sequence"], sequence, 4) is not None
+               for sequence, rid in references.items() if rid not in matches):
+            raise ValueError("Unexpected background match within distance 4; choose another seed")
+    (directory / "queries.tsv").write_bytes(query_path.read_bytes())
+    write_json(directory / "expected_matches.json", {"max_distance": 4, "queries": expected})
 
 
 def write_gqe_experiment(output, args):
@@ -251,8 +295,8 @@ def write_gqe_experiment(output, args):
 def prepare(args, output):
     write_length_experiment(output / "query_length_comparison", args)
     write_gqe_experiment(output, args)
-    write_similar_sequences(output / "similar_sequences", args.seed)
-    print("Created length-comparison, GQE-frequency and multi-hit inputs")
+    write_similar_sequences(output / "similar_sequences", output / "query_length_comparison", args)
+    print("Created query-length, GQE-frequency and distance-threshold inputs")
 
 
 def main():

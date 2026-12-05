@@ -208,9 +208,133 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>1439.354</td>
 </tr>
 </tbody></table></div></section>
-<section><h2>3. Synthetic data: query length</h2>
+<section><h2>3. Synthetic data: distance threshold and validation with controlled edits</h2>
+<p><a href="../distance_threshold/summary.csv">Source summary CSV</a> | <a href="figures/distance_threshold.png">PNG</a> | <a href="figures/distance_threshold.svg">SVG</a></p>
+<h3>Validation with controlled edits</h3>
+<p>Expected reference IDs and distances are predefined during data preparation. Counts are per controlled query; ranges are shown when counts differ. Validation checks complete IDs and distances.</p>
+<div class="table"><table><thead><tr>
+<th>d</th>
+<th>Queries checked</th>
+<th>Expected matches/query</th>
+<th>Exhaustive matches/query</th>
+<th>Indexed matches/query</th>
+<th>Mismatched queries</th>
+</tr></thead><tbody>
+<tr><td>0</td><td>5</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><td>1</td><td>5</td><td>11</td><td>11</td><td>11</td><td>0</td></tr>
+<tr><td>2</td><td>5</td><td>11</td><td>11</td><td>11</td><td>0</td></tr>
+<tr><td>3</td><td>5</td><td>11</td><td>11</td><td>11</td><td>0</td></tr>
+<tr><td>4</td><td>5</td><td>11</td><td>11</td><td>11</td><td>0</td></tr>
+</tbody></table></div>
+<p><a href="distance_threshold.validation.csv">Per-query validation CSV</a></p>
+<h3>Performance</h3>
+<img src="figures/distance_threshold.png" alt="3. Synthetic data: distance threshold and validation with controlled edits">
+<div class="table"><table><thead><tr>
+<th>Condition</th>
+<th>References</th>
+<th>Queries</th>
+<th>d</th>
+<th>k</th>
+<th>Strategy</th>
+<th>Repeats</th>
+<th>Fallback</th>
+<th>Recall (%)</th>
+<th>Mismatched queries</th>
+<th>Exhaustive (ms/query)</th>
+<th>Indexed (ms/query)</th>
+<th>Query speedup</th>
+<th>Average candidates/query</th>
+<th>Index build (ms)</th>
+</tr></thead><tbody>
+<tr>
+<td>d=0</td>
+<td>1000</td>
+<td>30</td>
+<td>0</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>100.0</td>
+<td>0</td>
+<td>0.1798</td>
+<td>0.0125</td>
+<td>14.41x</td>
+<td>2.23</td>
+<td>3.354</td>
+</tr>
+<tr>
+<td>d=1</td>
+<td>1000</td>
+<td>30</td>
+<td>1</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>100.0</td>
+<td>0</td>
+<td>0.7655</td>
+<td>0.0330</td>
+<td>23.22x</td>
+<td>4.70</td>
+<td>3.388</td>
+</tr>
+<tr>
+<td>d=2</td>
+<td>1000</td>
+<td>30</td>
+<td>2</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>100.0</td>
+<td>0</td>
+<td>2.1375</td>
+<td>0.0669</td>
+<td>31.98x</td>
+<td>6.50</td>
+<td>3.113</td>
+</tr>
+<tr>
+<td>d=3</td>
+<td>1000</td>
+<td>30</td>
+<td>3</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>0</td>
+<td>100.0</td>
+<td>0</td>
+<td>4.1370</td>
+<td>0.0871</td>
+<td>47.48x</td>
+<td>9.00</td>
+<td>3.239</td>
+</tr>
+<tr>
+<td>d=4</td>
+<td>1000</td>
+<td>30</td>
+<td>4</td>
+<td>3</td>
+<td>spread</td>
+<td>5</td>
+<td>30</td>
+<td>100.0</td>
+<td>0</td>
+<td>11.7866</td>
+<td>11.6491</td>
+<td>1.01x</td>
+<td>819.00</td>
+<td>7.799</td>
+</tr>
+</tbody></table></div></section>
+<section><h2>4. Synthetic data: query length</h2>
 <p><a href="../sequence_length/summary.csv">Source summary CSV</a> | <a href="figures/sequence_length.png">PNG</a> | <a href="figures/sequence_length.svg">SVG</a></p>
-<img src="figures/sequence_length.png" alt="3. Synthetic data: query length">
+<img src="figures/sequence_length.png" alt="4. Synthetic data: query length">
 <div class="table"><table><thead><tr>
 <th>Condition</th>
 <th>References</th>
@@ -280,9 +404,9 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>5.894</td>
 </tr>
 </tbody></table></div></section>
-<section><h2>4. Synthetic data: GQE frequency</h2>
+<section><h2>5. Synthetic data: GQE frequency</h2>
 <p><a href="../gqe_frequency/summary.csv">Source summary CSV</a> | <a href="figures/gqe_frequency.png">PNG</a> | <a href="figures/gqe_frequency.svg">SVG</a></p>
-<img src="figures/gqe_frequency.png" alt="4. Synthetic data: GQE frequency">
+<img src="figures/gqe_frequency.png" alt="5. Synthetic data: GQE frequency">
 <div class="table"><table><thead><tr>
 <th>Condition</th>
 <th>References</th>
@@ -350,112 +474,6 @@ Memory shows incremental Python allocations after loading inputs; indexed memory
 <td>13.65x</td>
 <td>67.23</td>
 <td>3.139</td>
-</tr>
-</tbody></table></div></section>
-<section><h2>5. Synthetic data: distance threshold</h2>
-<p><a href="../distance_threshold/summary.csv">Source summary CSV</a> | <a href="figures/distance_threshold.png">PNG</a> | <a href="figures/distance_threshold.svg">SVG</a></p>
-<img src="figures/distance_threshold.png" alt="5. Synthetic data: distance threshold">
-<div class="table"><table><thead><tr>
-<th>Condition</th>
-<th>References</th>
-<th>Queries</th>
-<th>d</th>
-<th>k</th>
-<th>Strategy</th>
-<th>Repeats</th>
-<th>Fallback</th>
-<th>Recall (%)</th>
-<th>Mismatched queries</th>
-<th>Exhaustive (ms/query)</th>
-<th>Indexed (ms/query)</th>
-<th>Query speedup</th>
-<th>Average candidates/query</th>
-<th>Index build (ms)</th>
-</tr></thead><tbody>
-<tr>
-<td>d=0</td>
-<td>1000</td>
-<td>30</td>
-<td>0</td>
-<td>3</td>
-<td>spread</td>
-<td>5</td>
-<td>0</td>
-<td>100.0</td>
-<td>0</td>
-<td>0.2893</td>
-<td>0.0114</td>
-<td>25.44x</td>
-<td>0.77</td>
-<td>5.583</td>
-</tr>
-<tr>
-<td>d=1</td>
-<td>1000</td>
-<td>30</td>
-<td>1</td>
-<td>3</td>
-<td>spread</td>
-<td>5</td>
-<td>0</td>
-<td>100.0</td>
-<td>0</td>
-<td>1.2672</td>
-<td>0.0348</td>
-<td>36.45x</td>
-<td>2.83</td>
-<td>6.136</td>
-</tr>
-<tr>
-<td>d=2</td>
-<td>1000</td>
-<td>30</td>
-<td>2</td>
-<td>3</td>
-<td>spread</td>
-<td>5</td>
-<td>0</td>
-<td>100.0</td>
-<td>0</td>
-<td>3.2709</td>
-<td>0.0586</td>
-<td>55.81x</td>
-<td>4.73</td>
-<td>6.374</td>
-</tr>
-<tr>
-<td>d=3</td>
-<td>1000</td>
-<td>30</td>
-<td>3</td>
-<td>3</td>
-<td>spread</td>
-<td>5</td>
-<td>0</td>
-<td>100.0</td>
-<td>0</td>
-<td>6.8152</td>
-<td>0.1027</td>
-<td>66.37x</td>
-<td>7.00</td>
-<td>5.642</td>
-</tr>
-<tr>
-<td>d=4</td>
-<td>1000</td>
-<td>30</td>
-<td>4</td>
-<td>3</td>
-<td>spread</td>
-<td>5</td>
-<td>30</td>
-<td>100.0</td>
-<td>0</td>
-<td>12.0090</td>
-<td>12.5064</td>
-<td>0.96x</td>
-<td>819.00</td>
-<td>5.975</td>
 </tr>
 </tbody></table></div></section>
 </body></html>

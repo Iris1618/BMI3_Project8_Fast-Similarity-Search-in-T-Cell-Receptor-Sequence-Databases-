@@ -22,6 +22,7 @@ from pathlib import Path
 
 from .exhaustive_search import exhaustive_matches
 from .inverted_index import InvertedIndex
+from .data_input import check_id, require_integer
 
 COMPARISONS = {
     "parameters": ("k", "strategy"),
@@ -63,6 +64,42 @@ def validation_rows(references, queries, index, d, indexed_search, strategy="spr
     return rows
 
 
+def controlled_validation_rows(references, queries, index, d, indexed_search, expected, strategy="spread"):
+    """Check both methods against predefined reference IDs and edit distances."""
+    if not isinstance(expected, dict):
+        raise ValueError("expected matches must be a JSON object")
+    maximum = expected.get("max_distance")
+    require_integer(maximum, "expected max_distance", 0)
+    if d > maximum:
+        raise ValueError(f"expected matches are only defined through distance {maximum}")
+    answers = expected.get("queries")
+    if not isinstance(answers, dict) or not answers:
+        raise ValueError("expected queries must be a nonempty object")
+
+    rows = []
+    for qid, matches in answers.items():
+        check_id(qid)
+        if qid not in queries or not isinstance(matches, dict):
+            raise ValueError(f"invalid expected query: {qid}")
+        for rid, distance in matches.items():
+            check_id(rid)
+            require_integer(distance, "expected distance", 0)
+            if rid not in references or distance > maximum:
+                raise ValueError(f"invalid expected reference or distance: {rid}")
+        known = {rid: distance for rid, distance in matches.items() if distance <= d}
+        exhaustive = exhaustive_matches(queries[qid], references, d)
+        indexed = indexed_search(index, queries[qid], d, strategy)
+        rows.append({
+            "query_id": qid, "d": d,
+            "expected_matches": len(known), "exhaustive_matches": len(exhaustive),
+            "indexed_matches": len(indexed), "match": known == exhaustive == indexed,
+            "expected_ids_and_distances": json.dumps(known, sort_keys=True),
+            "exhaustive_ids_and_distances": json.dumps(exhaustive, sort_keys=True),
+            "indexed_ids_and_distances": json.dumps(indexed, sort_keys=True),
+        })
+    return rows
+
+
 #checks that the two search methods agree before the benchmark continues.
 def _require_matching_results(references, queries, index, d, indexed_search, strategy):
     rows = validation_rows(references, queries, index, d, indexed_search, strategy)
@@ -83,13 +120,18 @@ def _batch_time(queries, operation):
 
 
 #the main comparison between exhaustive search and indexed search
-def benchmark(references, queries, d, k, repeats, indexed_search, strategy="spread"):
+def benchmark(references, queries, d, k, repeats, indexed_search, strategy="spread", expected=None):
     """Validate results, time both methods, then measure memory separately."""
     if not references or not queries or type(repeats) is not int or repeats < 2:
         raise ValueError("benchmark needs non-empty inputs and at least two repeats")
 
     index = InvertedIndex(references, k)
     validation = _require_matching_results(references, queries, index, d, indexed_search, strategy)
+    controlled = []
+    if expected is not None:
+        controlled = controlled_validation_rows(references, queries, index, d, indexed_search, expected, strategy)
+        if any(not row["match"] for row in controlled):
+            raise ValueError("Search results differ from the predefined expected matches")
 
     build_ms = []
     for _ in range(repeats):
@@ -150,6 +192,8 @@ def benchmark(references, queries, d, k, repeats, indexed_search, strategy="spre
             "Measured in separate tracing runs after timing, outside all timing samples."
         ),
     }
+    if controlled:
+        metadata["controlled_validation"] = controlled
     # Calculate the standard error of the mean from repeated batch timings.
     rows = [{
         "method": name, "unit": "ms_per_query",
