@@ -1,4 +1,4 @@
-"""Run indexed/exhaustive search and compare their performance."""
+"""Search TCR sequences and benchmark the project's indexed and exhaustive methods."""
 
 import argparse
 import json
@@ -12,6 +12,7 @@ from tcr_search.benchmark import benchmark, memory_comparison, validation_rows, 
 from tcr_search.data_input import read_sequences
 from tcr_search.exhaustive_search import exhaustive_matches
 from tcr_search.inverted_index import InvertedIndex
+from tcr_search.symdel_search import symdel_matches
 from tcr_search.verification import verify
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -55,7 +56,8 @@ def build_parser():
         command.add_argument("--limit", type=integer_at_least(1))
         command.add_argument("--output", type=Path, help="new output file; existing files are not overwritten")
         if name == "search":
-            command.add_argument("--method", choices=("indexed", "exhaustive"), default="indexed")
+            command.add_argument("--method", choices=("indexed", "exhaustive", "symdel"), default="indexed",
+                                 help="search backend; symdel requires Pyrepseq")
         if name == "benchmark":
             command.add_argument("--repeats", type=integer_at_least(2), default=5)
             command.add_argument("--metadata", type=Path)
@@ -76,6 +78,7 @@ def prepare_outputs(paths):
 def run_search(args, references, queries):
     """Build the index once, search every query, and output matching records."""
     index = InvertedIndex(references, args.k) if args.method == "indexed" else None
+    symdel_results = symdel_matches(references, queries, args.d) if args.method == "symdel" else None
     output = sys.stdout
     if args.output is not None:
         prepare_outputs([args.output])
@@ -83,8 +86,12 @@ def run_search(args, references, queries):
     total_matches = 0
     try:
         for query_id, query in queries.items():
-            matches = (indexed_matches(index, query, args.d, args.strategy) if index is not None
-                       else exhaustive_matches(query, references, args.d))
+            if symdel_results is not None:
+                matches = symdel_results[query_id]
+            elif index is not None:
+                matches = indexed_matches(index, query, args.d, args.strategy)
+            else:
+                matches = exhaustive_matches(query, references, args.d)
             row = {
                 "query_id": query_id,
                 "matches": [

@@ -1,6 +1,6 @@
 # TCR Similarity Search
 
-Requires Python 3.10 or newer. No additional packages are needed.
+Requires Python 3.10 or newer. The project's indexed and exhaustive methods use the standard library.
 Run the commands below from TCR_Search/.
 
 ## Data structure
@@ -44,6 +44,73 @@ With no arguments, search the shared reference using the 30 length-14 queries, d
 ```bash
 python3 main.py
 ```
+
+### External search method (Pyrepseq SymdelDB)
+
+Install Pyrepseq in the Python environment used to run the following commands.
+From `TCR_Search/`, search the 100,000-reference subset at edit distance 1:
+
+```bash
+python3 -m pip install pyrepseq==1.6
+python3 main.py search --method symdel --d 1 --reference data/real/reference_n100000.tsv --queries data/real/queries.tsv --output results/symdel_n100000.jsonl
+```
+
+Use `--method exhaustive` with the same inputs and a different output filename
+to compare all match IDs and distances. Each method writes one JSONL record
+per query, including an empty match list for a query with no neighbors.
+
+**Pseudocode**
+
+```text
+Read the reference and query TSV files, preserving their IDs in input order.
+Build one SymdelDB index from the reference sequences using edit threshold d.
+Initialize an empty match list for every query ID.
+Look up the full query batch in the index.
+    SymdelDB finds candidates that share a deletion variant with the query.
+    It keeps candidates whose Levenshtein distance from the query is at most d.
+For each returned (reference position, query position, distance):
+    Recover the reference ID and query ID from the two ordered ID lists.
+    Record the reference ID and distance for that query ID.
+Write every query and its matches, ordered by reference ID.
+```
+
+See the [Pyrepseq SymdelDB API](https://pyrepseq.readthedocs.io/en/latest/api.html#pyrepseq.nn.SymdelDB).
+
+### Compare all three search methods
+
+Run the external comparison from `TCR_Search/` using the Python environment with Pyrepseq installed.
+Choose a new output directory for each run.
+
+```bash
+python3 compare_symdel.py --out results/symdel_comparison --repeats 6
+```
+
+The real-data comparison uses the same 100 queries at edit distance 1 with 1,000,
+10,000, and 100,000 reference sequences. The synthetic comparison uses the
+checkout's `similar_sequences` inputs at edit distances 1 and 2. This branch
+has 11 synthetic references and one query. To use the final project's
+1,000-reference, 30-query synthetic set and its search implementation, pass
+`--project /path/to/final-checkout/TCR_Search` (final commit `8380aab`).
+Open `summary.csv` for median build
+and query times, verified candidate counts, and peak Python allocations during
+index construction. `trials.csv` contains each timing observation.
+
+**Benchmark pseudocode**
+
+```text
+For each reference set, query set, and distance threshold:
+    Compute all expected reference IDs and distances by exhaustive search.
+    For each round, choose the next ordering of the three methods.
+        For each method in that order:
+            Time index construction if the method uses an index.
+            Warm up on the first query, then time the complete query batch.
+            Compare every query's reference IDs and distances to the expected results.
+            Stop and identify the query if any result differs.
+    Measure index allocation and count distance checks outside the timed trials.
+    Save the per-round measurements and the median batch time per query.
+```
+
+### Project benchmarks
 
 To benchmark query length, run the same 1,000 references against each group
 of 30 queries. Use a new output filename for each run.
