@@ -1,0 +1,21 @@
+{
+  "settings": {
+    "k": 4,
+    "d": 1,
+    "placement": "prefix",
+    "references": 10000,
+    "queries": 100
+  },
+  "verified_pairs": 174930,
+  "method_order": [
+    "full",
+    "banded rolling rows",
+    "banded rolling rows with early stopping"
+  ],
+  "updates": [
+    36690037,
+    7171491,
+    3084109
+  ],
+  "mismatches": 0
+}
